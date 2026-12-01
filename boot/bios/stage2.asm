@@ -139,7 +139,9 @@ start:
     call puts
     mov ah, 0x02                    ; time: CH CL DH DL = h m s dst
     int 0x1A
-    jc .rtc_done
+    jc .rtc_done                    ; carry first - xor clears CF
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax                      ; before the DS-relative ctx writes
     mov [CTX_LIN + CTX_rtc_hour], ch
     mov [CTX_LIN + CTX_rtc_minute], cl
     mov [CTX_LIN + CTX_rtc_second], dh
@@ -147,6 +149,8 @@ start:
     mov ah, 0x04                    ; date: CH CL DH DL = c y m d
     int 0x1A
     jc .rtc_done
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
     mov [CTX_LIN + CTX_rtc_century], ch
     mov [CTX_LIN + CTX_rtc_year], cl
     mov [CTX_LIN + CTX_rtc_month], dh
@@ -249,14 +253,20 @@ pm64:
 BITS 16
 unreal_mode:
     cli
-    ; tiny GDT at UGDT_LIN: null (0x00), flat code (0x08), flat data (0x10)
+    ; tiny GDT at UGDT_LIN: null (0x00), flat code32 (0x08), flat data (0x10),
+    ; 16-bit code (0x18). The 0x18 descriptor has D=0: it is the ONLY safe
+    ; way back to real mode - a far jump to CS=0 while the cached CS still
+    ; carries B=1 leaves QEMU decoding the 16-bit code as 32-bit
+    ; instructions (observed live: `66 a1 0005` consumed 6 bytes).
     mov dword [UGDT_LIN], 0
     mov dword [UGDT_LIN + 4], 0
     mov dword [UGDT_LIN + 8], 0xFFFF
     mov dword [UGDT_LIN + 12], 0x00CF9A00       ; flat code32
     mov dword [UGDT_LIN + 16], 0xFFFF
     mov dword [UGDT_LIN + 20], 0x00CF9300       ; flat data
-    mov word [ugdtr], 23
+    mov dword [UGDT_LIN + 24], 0xFFFF
+    mov dword [UGDT_LIN + 28], 0x00009A00       ; 16-bit code, D=0, base 0
+    mov word [ugdtr], 31
     mov dword [ugdtr + 2], UGDT_LIN
     lgdt [ugdtr]
     mov eax, cr0
@@ -273,14 +283,17 @@ uflush:
     ; SS stays a REAL-mode segment (base 0, 64 KiB limit): BIOS interrupt
     ; handlers assume a classic 16-bit stack environment; a flat 4 GiB SS
     ; derails their push/pop bookkeeping (observed live on SeaBIOS).
+    ; switch to the D=0 16-bit code segment FIRST - the decode becomes
+    ; 16-bit while PE is still on - and only then leave protected mode.
+    jmp 0x0018:stub16
+BITS 16
+stub16:
     mov eax, cr0
     and eax, 0xFFFFFFFE             ; back to real mode
     mov cr0, eax
-    ; NOTE: this section is BITS 32 - a plain `retf` here would pop a
-    ; 32-bit EIP and a 32-bit CS (8 stack bytes we never pushed). The
-    ; far jump form ptr16:32 sets CS=0 and EIP=ureal in one shot.
+    ; CS value is now 0x18 (base 0x180 as a real-mode segment!) - the far
+    ; jump is the very next instruction and re-arms CS=0 immediately.
     jmp 0x0000:ureal
-BITS 16
 ureal:
     sti
     ret
@@ -315,16 +328,21 @@ putc:
     ret
 
 ; ---- collect_e820 ------------------------------------------------------------
+; the BIOS may clobber every register around int 15h: the buffer pointer
+; and the continuation value live in memory and are rebuilt before every
+; call, and DS is re-armed after each call (carry is consumed first).
 collect_e820:
     push es
     push di
     push ebx
     mov word [e820_count], 0
-    xor ebx, ebx                    ; continuation value
+    mov dword [e820_ebx], 0         ; continuation value
+    mov word [e820_di], 0
+.loop:
     mov ax, E820_LIN >> 4           ; real segment for the BIOS call
     mov es, ax
-    xor di, di
-.loop:
+    mov di, [e820_di]
+    mov ebx, [e820_ebx]
     mov edx, 0x534D4150             ; 'SMAP'
     mov eax, 0xE820
     mov ecx, 24
@@ -332,14 +350,18 @@ collect_e820:
     jc .done
     cmp eax, 0x534D4150
     jne .done
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
+    mov [e820_ebx], ebx             ; save the continuation FIRST
     inc word [e820_count]
     cmp word [e820_count], 128
     jae .done
-    add di, 24
-    test ebx, ebx
-    jz .done
-    jmp .loop
+    add word [e820_di], 24
+    cmp dword [e820_ebx], 0
+    jne .loop
 .done:
+    mov ax, 0x10                     ; callers rely on the FLAT DS
+    mov ds, ax
     movzx eax, word [e820_count]
     mov [CTX_LIN + CTX_e820_count], eax
     mov dword [CTX_LIN + CTX_e820_addr], E820_LIN
@@ -436,6 +458,8 @@ vbe_setup:
     int 0x10
     cmp al, 0x4F
     jne .fail
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
     cmp dword [VBEINFO_LIN], 0x41534556   ; 'VESA'
     jne .fail
 
@@ -460,6 +484,8 @@ vbe_setup:
     int 0x10
     cmp al, 0x4F
     jne .restore
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
     test byte [VBEMODE_LIN], 1           ; mode supported
     jz .restore
     test byte [VBEMODE_LIN], 0x10        ; graphics mode
@@ -514,6 +540,8 @@ vbe_setup:
     int 0x10
     cmp al, 0x4F
     jne .fail
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
 
     ; re-fetch the mode info for the chosen mode
     mov ax, VBEMODE_LIN >> 4
@@ -525,6 +553,8 @@ vbe_setup:
     int 0x10
     cmp al, 0x4F
     jne .fail
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
 
     mov dword [CTX_LIN + CTX_vbe_ok], 1
     mov eax, [VBEMODE_LIN + 40]
@@ -654,10 +684,14 @@ read_lba:
     mov dl, [CTX_LIN + CTX_drive]
     int 0x13
     jnc .dadv
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
     mov si, msg_readfail
     call puts
     jmp .ok
 .dadv:
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
     movzx eax, word [dap+2]
     add [rsp_lba], eax              ; advance by what really transferred
     shl eax, 9                      ; bytes = sectors * 512
@@ -703,6 +737,8 @@ read_lba:
     jnc .fadv
     xor ah, ah                      ; reset + one retry
     int 0x13
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
     mov dl, [CTX_LIN + CTX_drive]
     mov ebx, [dst_delta]
     shr ebx, 4
@@ -714,10 +750,14 @@ read_lba:
     mov ah, 0x02
     int 0x13
     jnc .fadv
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
     mov si, msg_readfail
     call puts
     jmp .ok
 .fadv:
+    mov ax, 0x10                     ; re-arm the FLAT data selector
+    mov ds, ax
     add dword [dst_delta], 512
     inc dword [rsp_lba]
     dec dword [rlba_count]
@@ -866,6 +906,7 @@ scan_name_ptr dd 0
 ; FAT16 volume reader
 ; ===========================================================================
 e820_count   dw 0
+e820_di      dw 0
 e820_ebx     dd 0
 vbs_spc      dd 0
 vbs_reserved dd 0
