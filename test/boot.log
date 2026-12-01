@@ -1,0 +1,219 @@
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU DVD-ROM QM00003 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Master,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU DVD-ROM QM00003 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Master,0x0)
+
+JAROS BOOTLOADER 0.2.0 (UEFI x86-64)
+[boot] firmware: EFI System Table signature valid
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[boot] console: ready
+[2J[01;01H[1m[33m[40m[02;26H     _             ___  ____  [0m[37m[40m[1m[33m[40m[03;26H    | | __ _ _ __ / _ \/ ___| [0m[37m[40m[1m[33m[40m[04;26H _  | |/ _` | '__| | | \___ \ [0m[37m[40m[1m[33m[40m[05;26H| |_| | (_| | |  | |_| |___) |[0m[37m[40m[1m[33m[40m[06;26H \___/ \__,_|_|   \___/|____/ [0m[37m[40m[1m[33m[40m[07;16HJarOS 0.2.0  -  Independent Computing Environment[1m[30m[40m[08;24Hhttps://github.com/Daronely/JarOS[10;05H========================================================================[0m[37m[40m[12;29HHello, welcome to JarOS.[13;25HInitializing your environment...[14;11H[1m[32m[40m[ OK ][0m[37m[40m UEFI Environment Detected[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[15;11H[1m[32m[40m[ OK ][0m[37m[40m Bootloader Initialized[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[16;11H[1m[32m[40m[ OK ][0m[37m[40m Memory Map Retrieved[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[17;11H[1m[32m[40m[ OK ][0m[37m[40m CPU Information Retrieved[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[18;11H[1m[32m[40m[ OK ][0m[37m[40m Graphics Output Initialized[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[19;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Image Located[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[20;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Validation Passed[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[14;11H[15;11H[16;11H[17;11H[18;11H[19;11H[20;11H[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[14;11H[1m[33m[40m[ .. ][0m[37m[40m UEFI Environment Detected[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[14;11H[1m[32m[40m[ OK ][0m[37m[40m UEFI Environment Detected[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] UEFI environment: UEFI 2.70, vendor UEFI
+[15;11H[1m[33m[40m[ .. ][0m[37m[40m Bootloader Initialized[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[15;11H[1m[32m[40m[ OK ][0m[37m[40m Bootloader Initialized[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] bootloader: self-test OK (pool alloc/free, serial)
+[16;11H[1m[33m[40m[ .. ][0m[37m[40m Memory Map Retrieved[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[16;11H[1m[32m[40m[ OK ][0m[37m[40m Memory Map Retrieved[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] memory map: 108 entries, 12799 MiB total, 464 MiB usable
+[17;11H[1m[33m[40m[ .. ][0m[37m[40m CPU Information Retrieved[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] cpu: AuthenticAMD | QEMU Virtual CPU version 2.5+
+[boot] cpu: family 0xf model 0x6b stepping 0x1, 1 logical
+[boot] cpu: long-mode yes, nx yes
+[17;11H[1m[32m[40m[ OK ][0m[37m[40m CPU Information Retrieved[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[18;11H[1m[33m[40m[ .. ][0m[37m[40m Graphics Output Initialized[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[2J[01;01H[1m[33m[40m[02;26H     _             ___  ____  [0m[37m[40m[1m[33m[40m[03;26H    | | __ _ _ __ / _ \/ ___| [0m[37m[40m[1m[33m[40m[04;26H _  | |/ _` | '__| | | \___ \ [0m[37m[40m[1m[33m[40m[05;26H| |_| | (_| | |  | |_| |___) |[0m[37m[40m[1m[33m[40m[06;26H \___/ \__,_|_|   \___/|____/ [0m[37m[40m[1m[33m[40m[07;16HJarOS 0.2.0  -  Independent Computing Environment[1m[30m[40m[08;24Hhttps://github.com/Daronely/JarOS[10;05H========================================================================[0m[37m[40m[12;29HHello, welcome to JarOS.[13;25HInitializing your environment...[14;11H[1m[32m[40m[ OK ][0m[37m[40m UEFI Environment Detected[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[15;11H[1m[32m[40m[ OK ][0m[37m[40m Bootloader Initialized[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[16;11H[1m[32m[40m[ OK ][0m[37m[40m Memory Map Retrieved[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[17;11H[1m[32m[40m[ OK ][0m[37m[40m CPU Information Retrieved[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[19;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Image Located[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[20;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Validation Passed[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[14;11H[15;11H[16;11H[17;11H[18;11H[1m[33m[40m[ .. ][0m[37m[40m Graphics Output Initialized[19;11H[20;11H[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[18;11H[1m[32m[40m[ OK ][0m[37m[40m Graphics Output Initialized[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] graphics: 1024x768 32 bpp, fb=0x80000000, pitch=4096, BGRx32
+[boot] boot device: PNP/CD-ROM (El Torito) (block 2048 B, 2 Block I/O devices)
+[19;11H[1m[33m[40m[ .. ][0m[37m[40m Kernel Image Located[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[19;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Image Located[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] kernel image: 44880 bytes
+[20;11H[1m[33m[40m[ .. ][0m[37m[40m Kernel Validation Passed[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[20;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Validation Passed[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] kernel ELF: ET_EXEC x86_64, 3 PT_LOAD, entry 0x200000, image 0x200000-0x21b300
+[boot] requirements: 7 OK, 0 WARN, 0 FAIL
+[boot]   CPU Architecture         [ OK ] QEMU Virtual CPU version 2.5+
+[boot]   Long Mode (64-bit)       [ OK ] CPUID.80000001H:EDX[29] present
+[boot]   NX / XD Support          [ OK ] CPUID.80000001H:EDX[20] present
+[boot]   Memory Availability      [ OK ] 464 MiB usable / 12799 MiB total
+[boot]   UEFI Boot                [ OK ] UEFI 2.70 (Debian distribution of EDK II)
+[boot]   Graphics Output          [ OK ] 1024x768x32 linear framebuffer
+[boot]   Kernel Image             [ OK ] 103 KiB ELF64 ET_EXEC @ 0x200000
+[2J[01;01H[1m[33m[40m[02;26H     _             ___  ____  [0m[37m[40m[1m[33m[40m[03;26H    | | __ _ _ __ / _ \/ ___| [0m[37m[40m[1m[33m[40m[04;26H _  | |/ _` | '__| | | \___ \ [0m[37m[40m[1m[33m[40m[05;26H| |_| | (_| | |  | |_| |___) |[0m[37m[40m[1m[33m[40m[06;26H \___/ \__,_|_|   \___/|____/ [0m[37m[40m[1m[33m[40m[07;16HJarOS 0.2.0  -  Independent Computing Environment[1m[30m[40m[08;24Hhttps://github.com/Daronely/JarOS[10;05H========================================================================[0m[37m[40m[10;22HS Y S T E M   R E Q U I R E M E N T S[1m[30m[40m[11;22H-------------------------------------[0m[37m[40m[13;09HCPU Architecture[13;55H[1m[32m[40m[ OK ][1m[30m[40m QEMU Virtual CPU version 2.5+[0m[37m[40m[14;09HLong Mode (64-bit)[14;55H[1m[32m[40m[ OK ][1m[30m[40m CPUID.80000001H:EDX[29] present[0m[37m[40m[15;09HNX / XD Support[15;55H[1m[32m[40m[ OK ][1m[30m[40m CPUID.80000001H:EDX[20] present[0m[37m[40m[16;09HMemory Availability[16;55H[1m[32m[40m[ OK ][1m[30m[40m 464 MiB usable / 12799 MiB total[0m[37m[40m[17;09HUEFI Boot[17;55H[1m[32m[40m[ OK ][1m[30m[40m UEFI 2.70 (Debian distribution of ED[0m[37m[40m[18;09HGraphics Output[18;55H[1m[32m[40m[ OK ][1m[30m[40m 1024x768x32 linear framebuffer[0m[37m[40m[19;09HKernel Image[19;55H[1m[32m[40m[ OK ][1m[30m[40m 103 KiB ELF64 ET_EXEC @ 0x200000[0m[37m[40m[22;09H[1m[32m[40mVALIDATION PASSED[0m[37m[40m[2J[01;01H[1m[33m[40m[02;26H     _             ___  ____  [0m[37m[40m[1m[33m[40m[03;26H    | | __ _ _ __ / _ \/ ___| [0m[37m[40m[1m[33m[40m[04;26H _  | |/ _` | '__| | | \___ \ [0m[37m[40m[1m[33m[40m[05;26H| |_| | (_| | |  | |_| |___) |[0m[37m[40m[1m[33m[40m[06;26H \___/ \__,_|_|   \___/|____/ [0m[37m[40m[1m[33m[40m[07;16HJarOS 0.2.0  -  Independent Computing Environment[1m[30m[40m[08;24Hhttps://github.com/Daronely/JarOS[10;05H========================================================================[0m[37m[40m[10;22HJ A R O S   S Y S T E M   R E P O R T[1m[30m[40m[11;22H--------------------------------------[0m[37m[40m[13;11HCPU:          QEMU Virtual CPU version 2.5+[14;11HArchitecture: x86_64  (family 0xf, model 0x6b, stepping 0x1)[15;11HMemory:       464 MiB usable / 12799 MiB total[16;11HFirmware:     UEFI 2.70 (Debian distribution of E)[17;11HGraphics:     1024x768, 32 bpp, fb 0x80000000[18;11HBoot Device:  PNP/CD-ROM (El Torito) (2 Block I/O devices)[19;11HKernel:       103 KiB, entry 0x200000[21;11H[1m[32m[40mSystem Validation: PASSED[0m[37m[40m[23;11H[1m[33m[40mStarting JarOS...[0m[37m[40m[boot] report: validation PASSED, starting kernel
+[boot] kernel: PT_LOAD 0 at 0x200000-0x2044f1 (filesz 17649, memsz 17649)
+[boot] kernel: PT_LOAD 1 at 0x205000-0x2073b0 (filesz 9136, memsz 9136)
+[boot] kernel: PT_LOAD 2 at 0x208000-0x21b300 (filesz 8, memsz 78592)
+[boot] kernel stack: 64 KiB at 0x1dfee000-0x1dffe000
+[boot] boot info: 486 bytes at 0x1e7b7000
+[boot] ExitBootServices: OK (map key 0x86b, 112 entries)
+[boot] handoff: jumping to kernel entry 0x200000 with boot info 0x1e7b7000
+
+JAROS KERNEL 0.2.0 (x86-64, bare metal)
+[kern] boot protocol OK (magic + version 1)
+[kern] console: 1024x768 linear framebuffer, 128 cols x 48 rows
+[kern] idt: 48 gates loaded (32 exceptions + 16 irqs)
+[kern] ps2: keyboard initialised (irq1)
+[kern] pmm: heap 419 MiB at 0x1780000-0x1bb6c000
+[kern] power: runtime services available, ACPI PM1a_CNT 0xb004
+[kern] rtc: 2026-12-01 13:51:57
+[kern] interrupts enabled - entering live shell
+Version: 0.2.0
+[shell] ready - interactive prompt is up
+[shell] exec: help
+help      clear     version   about     sysinfo   cpuinfo   meminfo   uptime    bootinfo  echo      date      history   reboot    shutdown  [shell] exec: version
+0.2.0kernel build: Dec  1 2026 13:45:53
+[shell] exec: about
+[shell] exec: sysinfo
+system               JarOS 0.2.0 (live)architecture         x86-64processor            QEMU Virtual CPU version 2.5+cpus                 1 logicalmemory               464 MiB usable / 12799 MiB totalfirmware             UEFI 2.70 (Debian distribution of E)secure boot          unknowngraphics             1024x768, 32 bppboot device          PNP/CD-ROM (El Torito)date                 2026-12-01 13:52:04 (RTC)uptime               6 seconds[shell] exec: cpuinfo
+vendor               AuthenticAMDbrand                QEMU Virtual CPU version 2.5+signature            family 0xf, model 0x6b, stepping 0x1architecture         x86-64 (long mode)logical processors   1execute disable (NX) present[shell] exec: meminfo
+  Usable             0x0000000000      160      640 KiB
+  Usable             0x0000100000      256     1024 KiB
+  LoaderCode         0x0000200000       28      112 KiB
+  Usable             0x000021c000     1508     6032 KiB
+  ACPINVS            0x0000800000        8       32 KiB
+  Usable             0x0000808000        3       12 KiB
+  ACPINVS            0x000080b000        1        4 KiB
+  Usable             0x000080c000        5       20 KiB
+  ACPINVS            0x0000811000      239      956 KiB
+  BootServicesData   0x0000900000     3712    14848 KiB
+  Usable             0x0001780000   107500   430000 KiB
+  BootServicesData   0x001bb6c000       32      128 KiB
+  Usable             0x001bb8c000     9314    37256 KiB
+  LoaderData         0x001dfee000       27      108 KiB
+  LoaderCode         0x001e009000       76      304 KiB
+  Usable             0x001e055000        8       32 KiB
+  BootServicesData   0x001e05d000     1474     5896 KiB
+  BootServicesCode   0x001e61f000      399     1596 KiB
+  BootServicesData   0x001e7ae000        8       32 KiB
+  Usable             0x001e7b6000        1        4 KiB
+  LoaderData         0x001e7b7000        1        4 KiB
+  BootServicesData   0x001e7b8000      108      432 KiB
+  BootServicesCode   0x001e824000       35      140 KiB
+  BootServicesData   0x001e847000        3       12 KiB
+  BootServicesCode   0x001e84a000        8       32 KiB
+  BootServicesData   0x001e852000       82      328 KiB
+  BootServicesCode   0x001e8a4000       33      132 KiB
+  BootServicesData   0x001e8c5000        1        4 KiB
+  BootServicesCode   0x001e8c6000        3       12 KiB
+  BootServicesData   0x001e8c9000        3       12 KiB
+  BootServicesCode   0x001e8cc000        7       28 KiB
+  BootServicesData   0x001e8d3000        3       12 KiB
+  BootServicesCode   0x001e8d6000       15       60 KiB
+  BootServicesData   0x001e8e5000        1        4 KiB
+  BootServicesCode   0x001e8e6000        2        8 KiB
+  BootServicesData   0x001e8e8000        2        8 KiB
+  BootServicesCode   0x001e8ea000       11       44 KiB
+  BootServicesData   0x001e8f5000        2        8 KiB
+  BootServicesCode   0x001e8f7000        5       20 KiB
+  BootServicesData   0x001e8fc000        2        8 KiB
+  BootServicesCode   0x001e8fe000        7       28 KiB
+  BootServicesData   0x001e905000        5       20 KiB
+  BootServicesCode   0x001e90a000       38      152 KiB
+  BootServicesData   0x001e930000        1        4 KiB
+  BootServicesCode   0x001e931000       11       44 KiB
+  BootServicesData   0x001e93c000        3       12 KiB
+  RuntimeServicesData 0x001e93f000      193      772 KiB
+  BootServicesData   0x001ea00000      512     2048 KiB
+  BootServicesCode   0x001ec00000       26      104 KiB
+  BootServicesData   0x001ec1a000        1        4 KiB
+  BootServicesCode   0x001ec1b000        1        4 KiB
+  BootServicesData   0x001ec1c000        4       16 KiB
+  BootServicesCode   0x001ec20000        8       32 KiB
+  BootServicesData   0x001ec28000        1        4 KiB
+  BootServicesCode   0x001ec29000        2        8 KiB
+  BootServicesData   0x001ec2b000        5       20 KiB
+  BootServicesCode   0x001ec30000       10       40 KiB
+  BootServicesData   0x001ec3a000        6       24 KiB
+  BootServicesCode   0x001ec40000       18       72 KiB
+  BootServicesData   0x001ec52000        3       12 KiB
+  BootServicesCode   0x001ec55000        6       24 KiB
+  BootServicesData   0x001ec5b000        1        4 KiB
+  BootServicesCode   0x001ec5c000        1        4 KiB
+  BootServicesData   0x001ec5d000        4       16 KiB
+  BootServicesCode   0x001ec61000       20       80 KiB
+  BootServicesData   0x001ec75000        3       12 KiB
+  BootServicesCode   0x001ec78000        4       16 KiB
+  BootServicesData   0x001ec7c000        4       16 KiB
+  BootServicesCode   0x001ec80000       11       44 KiB
+  BootServicesData   0x001ec8b000        5       20 KiB
+  BootServicesCode   0x001ec90000       22       88 KiB
+  BootServicesData   0x001eca6000        1        4 KiB
+  BootServicesCode   0x001eca7000        1        4 KiB
+  BootServicesData   0x001eca8000        1        4 KiB
+  BootServicesCode   0x001eca9000       14       56 KiB
+  BootServicesData   0x001ecb7000        3       12 KiB
+  BootServicesCode   0x001ecba000        1        4 KiB
+  BootServicesData   0x001ecbb000        1        4 KiB
+  BootServicesCode   0x001ecbc000        3       12 KiB
+  BootServicesData   0x001ecbf000        2        8 KiB
+  BootServicesCode   0x001ecc1000       24       96 KiB
+  BootServicesData   0x001ecd9000        2        8 KiB
+  BootServicesCode   0x001ecdb000        1        4 KiB
+  BootServicesData   0x001ecdc000        1        4 KiB
+  BootServicesCode   0x001ecdd000        1        4 KiB
+  BootServicesData   0x001ecde000     1042     4168 KiB
+  BootServicesCode   0x001f0f0000        4       16 KiB
+  BootServicesData   0x001f0f4000        2        8 KiB
+  BootServicesCode   0x001f0f6000        6       24 KiB
+  BootServicesData   0x001f0fc000        6       24 KiB
+  BootServicesCode   0x001f102000       12       48 KiB
+  BootServicesData   0x001f10e000        1        4 KiB
+  BootServicesCode   0x001f10f000        3       12 KiB
+  BootServicesData   0x001f112000      987     3948 KiB
+  RuntimeServicesData 0x001f4ed000      256     1024 KiB
+  RuntimeServicesCode 0x001f5ed000      256     1024 KiB
+  Reserved           0x001f6ed000      128      512 KiB
+  ACPIReclaim        0x001f76d000       18       72 KiB
+  ACPINVS            0x001f77f000      128      512 KiB
+  BootServicesData   0x001f7ff000     1537     6148 KiB
+  Usable             0x001fe00000      111      444 KiB
+  BootServicesData   0x001fe6f000       32      128 KiB
+  BootServicesCode   0x001fe8f000       51      204 KiB
+  Reserved           0x001fec2000        4       16 KiB
+  ACPINVS            0x001fec6000        2        8 KiB
+  BootServicesCode   0x001fec8000        1        4 KiB
+  BootServicesData   0x001fec9000       17       68 KiB
+  BootServicesCode   0x001feda000       26      104 KiB
+  RuntimeServicesData 0x001fef4000      132      528 KiB
+  ACPINVS            0x001ff78000      136      544 KiB
+  MMIO               0x00ffc00000     1024     4096 KiB
+  Reserved           0xfd00000000  3145728 12582912 KiB
+total detected       12799 MiBusable memory        464 MiBkernel image         108 KiBkernel stack         64 KiBkernel heap used     4 KiBkernel heap free     419 MiBmap entries          112[shell] exec: uptime
+12.25 seconds  (PIT @ 100 Hz, 1225 timer interrupts)[shell] exec: date
+2026-12-01 13:52:11 (RTC)
+[shell] exec: bootinfo
+magic                JAROSB01 (verified)protocol version     1bootloader           JarOS Bootloader 0.2.0boot mode            UEFIEFI revision         2.70memory map @         0x1e0130e0kernel base          0x200000kernel entry         0x200000kernel stack top     0x1dffe000framebuffer          0x80000000RSDP                 0x1f77e014runtime services     0x1f5ecb98boot wall clock      2026-12-01 13:51:53exit boot services   called[shell] exec: history
+   1     2     3     4     5     6     7     8     9    10  [shell] exec: definitely-not-a-command
+jaros: command not found: definitely-not-a-command[shell] exec: echo Hello from JarOS live shell
+[shell] exec: reboot
+[kern] power: reboot requested
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01HBdsDxe: loading Boot0001 "UEFI QEMU DVD-ROM QM00003 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Master,0x0)
+BdsDxe: starting Boot0001 "UEFI QEMU DVD-ROM QM00003 " from PciRoot(0x0)/Pci(0x1,0x1)/Ata(Secondary,Master,0x0)
+
+JAROS BOOTLOADER 0.2.0 (UEFI x86-64)
+[boot] firmware: EFI System Table signature valid
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[boot] console: ready
+[2J[01;01H[1m[33m[40m[02;26H     _             ___  ____  [0m[37m[40m[1m[33m[40m[03;26H    | | __ _ _ __ / _ \/ ___| [0m[37m[40m[1m[33m[40m[04;26H _  | |/ _` | '__| | | \___ \ [0m[37m[40m[1m[33m[40m[05;26H| |_| | (_| | |  | |_| |___) |[0m[37m[40m[1m[33m[40m[06;26H \___/ \__,_|_|   \___/|____/ [0m[37m[40m[1m[33m[40m[07;16HJarOS 0.2.0  -  Independent Computing Environment[1m[30m[40m[08;24Hhttps://github.com/Daronely/JarOS[10;05H========================================================================[0m[37m[40m[12;29HHello, welcome to JarOS.[13;25HInitializing your environment...[14;11H[1m[32m[40m[ OK ][0m[37m[40m UEFI Environment Detected[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[15;11H[1m[32m[40m[ OK ][0m[37m[40m Bootloader Initialized[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[16;11H[1m[32m[40m[ OK ][0m[37m[40m Memory Map Retrieved[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[17;11H[1m[32m[40m[ OK ][0m[37m[40m CPU Information Retrieved[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[18;11H[1m[32m[40m[ OK ][0m[37m[40m Graphics Output Initialized[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[19;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Image Located[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[20;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Validation Passed[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[14;11H[15;11H[16;11H[17;11H[18;11H[19;11H[20;11H[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[14;11H[1m[33m[40m[ .. ][0m[37m[40m UEFI Environment Detected[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[14;11H[1m[32m[40m[ OK ][0m[37m[40m UEFI Environment Detected[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] UEFI environment: UEFI 2.70, vendor UEFI
+[15;11H[1m[33m[40m[ .. ][0m[37m[40m Bootloader Initialized[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[15;11H[1m[32m[40m[ OK ][0m[37m[40m Bootloader Initialized[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] bootloader: self-test OK (pool alloc/free, serial)
+[16;11H[1m[33m[40m[ .. ][0m[37m[40m Memory Map Retrieved[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[16;11H[1m[32m[40m[ OK ][0m[37m[40m Memory Map Retrieved[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] memory map: 109 entries, 12799 MiB total, 464 MiB usable
+[17;11H[1m[33m[40m[ .. ][0m[37m[40m CPU Information Retrieved[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] cpu: AuthenticAMD | QEMU Virtual CPU version 2.5+
+[boot] cpu: family 0xf model 0x6b stepping 0x1, 1 logical
+[boot] cpu: long-mode yes, nx yes
+[17;11H[1m[32m[40m[ OK ][0m[37m[40m CPU Information Retrieved[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[18;11H[1m[33m[40m[ .. ][0m[37m[40m Graphics Output Initialized[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[2J[01;01H[1m[33m[40m[02;26H     _             ___  ____  [0m[37m[40m[1m[33m[40m[03;26H    | | __ _ _ __ / _ \/ ___| [0m[37m[40m[1m[33m[40m[04;26H _  | |/ _` | '__| | | \___ \ [0m[37m[40m[1m[33m[40m[05;26H| |_| | (_| | |  | |_| |___) |[0m[37m[40m[1m[33m[40m[06;26H \___/ \__,_|_|   \___/|____/ [0m[37m[40m[1m[33m[40m[07;16HJarOS 0.2.0  -  Independent Computing Environment[1m[30m[40m[08;24Hhttps://github.com/Daronely/JarOS[10;05H========================================================================[0m[37m[40m[12;29HHello, welcome to JarOS.[13;25HInitializing your environment...[14;11H[1m[32m[40m[ OK ][0m[37m[40m UEFI Environment Detected[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[15;11H[1m[32m[40m[ OK ][0m[37m[40m Bootloader Initialized[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[16;11H[1m[32m[40m[ OK ][0m[37m[40m Memory Map Retrieved[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[17;11H[1m[32m[40m[ OK ][0m[37m[40m CPU Information Retrieved[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[19;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Image Located[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[20;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Validation Passed[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[14;11H[15;11H[16;11H[17;11H[18;11H[1m[33m[40m[ .. ][0m[37m[40m Graphics Output Initialized[19;11H[20;11H[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[18;11H[1m[32m[40m[ OK ][0m[37m[40m Graphics Output Initialized[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] graphics: 1024x768 32 bpp, fb=0x80000000, pitch=4096, BGRx32
+[boot] boot device: PNP/CD-ROM (El Torito) (block 2048 B, 2 Block I/O devices)
+[19;11H[1m[33m[40m[ .. ][0m[37m[40m Kernel Image Located[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[19;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Image Located[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] kernel image: 44880 bytes
+[20;11H[1m[33m[40m[ .. ][0m[37m[40m Kernel Validation Passed[22;11H[1m[33m[40m[###########################.....][1m[30m[40m  85%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[20;11H[1m[32m[40m[ OK ][0m[37m[40m Kernel Validation Passed[22;11H[1m[33m[40m[################################][1m[30m[40m  100%[0m[37m[40m[24;03H[1m[30m[40mJarOS Bootloader 0.2.0  |  UEFI x86-64  |  live environment[0m[37m[40m[boot] kernel ELF: ET_EXEC x86_64, 3 PT_LOAD, entry 0x200000, image 0x200000-0x21b300
+[boot] requirements: 7 OK, 0 WARN, 0 FAIL
+[boot]   CPU Architecture         [ OK ] QEMU Virtual CPU version 2.5+
+[boot]   Long Mode (64-bit)       [ OK ] CPUID.80000001H:EDX[29] present
+[boot]   NX / XD Support          [ OK ] CPUID.80000001H:EDX[20] present
+[boot]   Memory Availability      [ OK ] 464 MiB usable / 12799 MiB total
+[boot]   UEFI Boot                [ OK ] UEFI 2.70 (Debian distribution of EDK II)
+[boot]   Graphics Output          [ OK ] 1024x768x32 linear framebuffer
+[boot]   Kernel Image             [ OK ] 103 KiB ELF64 ET_EXEC @ 0x200000
+[2J[01;01H[1m[33m[40m[02;26H     _             ___  ____  [0m[37m[40m[1m[33m[40m[03;26H    | | __ _ _ __ / _ \/ ___| [0m[37m[40m[1m[33m[40m[04;26H _  | |/ _` | '__| | | \___ \ [0m[37m[40m[1m[33m[40m[05;26H| |_| | (_| | |  | |_| |___) |[0m[37m[40m[1m[33m[40m[06;26H \___/ \__,_|_|   \___/|____/ [0m[37m[40m[1m[33m[40m[07;16HJarOS 0.2.0  -  Independent Computing Environment[1m[30m[40m[08;24Hhttps://github.com/Daronely/JarOS[10;05H========================================================================[0m[37m[40m[10;22HS Y S T E M   R E Q U I R E M E N T S[1m[30m[40m[11;22H-------------------------------------[0m[37m[40m[13;09HCPU Architecture[13;55H[1m[32m[40m[ OK ][1m[30m[40m QEMU Virtual CPU version 2.5+[0m[37m[40m[14;09HLong Mode (64-bit)[14;55H[1m[32m[40m[ OK ][1m[30m[40m CPUID.80000001H:EDX[29] present[0m[37m[40m[15;09HNX / XD Support[15;55H[1m[32m[40m[ OK ][1m[30m[40m CPUID.80000001H:EDX[20] present[0m[37m[40m[16;09HMemory Availability[16;55H[1m[32m[40m[ OK ][1m[30m[40m 464 MiB usable / 12799 MiB total[0m[37m[40m[17;09HUEFI Boot[17;55H[1m[32m[40m[ OK ][1m[30m[40m UEFI 2.70 (Debian distribution of ED[0m[37m[40m[18;09HGraphics Output[18;55H[1m[32m[40m[ OK ][1m[30m[40m 1024x768x32 linear framebuffer[0m[37m[40m[19;09HKernel Image[19;55H[1m[32m[40m[ OK ][1m[30m[40m 103 KiB ELF64 ET_EXEC @ 0x200000[0m[37m[40m[22;09H[1m[32m[40mVALIDATION PASSED[0m[37m[40m[2J[01;01H[1m[33m[40m[02;26H     _             ___  ____  [0m[37m[40m[1m[33m[40m[03;26H    | | __ _ _ __ / _ \/ ___| [0m[37m[40m[1m[33m[40m[04;26H _  | |/ _` | '__| | | \___ \ [0m[37m[40m[1m[33m[40m[05;26H| |_| | (_| | |  | |_| |___) |[0m[37m[40m[1m[33m[40m[06;26H \___/ \__,_|_|   \___/|____/ [0m[37m[40m[1m[33m[40m[07;16HJarOS 0.2.0  -  Independent Computing Environment[1m[30m[40m[08;24Hhttps://github.com/Daronely/JarOS[10;05H========================================================================[0m[37m[40m[10;22HJ A R O S   S Y S T E M   R E P O R T[1m[30m[40m[11;22H--------------------------------------[0m[37m[40m[13;11HCPU:          QEMU Virtual CPU version 2.5+[14;11HArchitecture: x86_64  (family 0xf, model 0x6b, stepping 0x1)[15;11HMemory:       464 MiB usable / 12799 MiB total[16;11HFirmware:     UEFI 2.70 (Debian distribution of E)[17;11HGraphics:     1024x768, 32 bpp, fb 0x80000000[18;11HBoot Device:  PNP/CD-ROM (El Torito) (2 Block I/O devices)[19;11HKernel:       103 KiB, entry 0x200000[21;11H[1m[32m[40mSystem Validation: PASSED[0m[37m[40m[23;11H[1m[33m[40mStarting JarOS...[0m[37m[40m[boot] report: validation PASSED, starting kernel
+[boot] kernel: PT_LOAD 0 at 0x200000-0x2044f1 (filesz 17649, memsz 17649)
+[boot] kernel: PT_LOAD 1 at 0x205000-0x2073b0 (filesz 9136, memsz 9136)
+[boot] kernel: PT_LOAD 2 at 0x208000-0x21b300 (filesz 8, memsz 78592)
+[boot] kernel stack: 64 KiB at 0x1dfea000-0x1dffa000
+[boot] boot info: 486 bytes at 0x1e7d3000
+[boot] ExitBootServices: OK (map key 0x851, 113 entries)
+[boot] handoff: jumping to kernel entry 0x200000 with boot info 0x1e7d3000
+
+JAROS KERNEL 0.2.0 (x86-64, bare metal)
+[kern] boot protocol OK (magic + version 1)
+[kern] console: 1024x768 linear framebuffer, 128 cols x 48 rows
+[kern] idt: 48 gates loaded (32 exceptions + 16 irqs)
+[kern] ps2: keyboard initialised (irq1)
+[kern] pmm: heap 419 MiB at 0x1780000-0x1bb6c000
+[kern] power: runtime services available, ACPI PM1a_CNT 0xb004
+[kern] rtc: 2026-12-01 13:52:35
+[kern] interrupts enabled - entering live shell
+Version: 0.2.0
+[shell] ready - interactive prompt is up
+[shell] exec: uptime
+2.29 seconds  (PIT @ 100 Hz, 229 timer interrupts)[shell] exec: shutdown
+[kern] power: shutdown requested

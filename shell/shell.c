@@ -1,0 +1,202 @@
+#include <stddef.h>
+/*
+ * JarOS 0.2.0 - Interactive live shell.
+ *
+ * Line editor with backspace, blinking cursor and history navigation
+ * (arrow up/down); everything is real keyboard input decoded by the
+ * PS/2 driver. The CPU sleeps (hlt) while waiting for keys.
+ */
+#include "shell.h"
+#include "parser.h"
+#include "history.h"
+#include "commands.h"
+#include "../kernel/console/console.h"
+#include "../kernel/drivers/keyboard.h"
+#include "../kernel/drivers/serial.h"
+#include "../kernel/arch/x86_64/pit.h"
+#include "../kernel/mm/pmm.h"
+#include "jaros/version.h"
+
+#define LINE_MAX 256
+#define BLINK_TICKS 50   /* 50 ticks = 0.5 s at 100 Hz */
+
+/* owned by commands.c, assigned by the shell */
+extern struct command_history *shell_hist_ptr;
+
+static struct command_history *hist;
+static int hist_nav;    /* history position while navigating */
+
+static void banner(void)
+{
+    console_clear();
+    console_write("\n\n\n\n");
+    console_set_color(JCOL_AMBER, JCOL_BG);
+    console_write_len("                JAROS LIVE SYSTEM", 32);
+    console_write("\n\n");
+    console_set_color(JCOL_GRAY, JCOL_BG);
+    console_write("Welcome to JarOS.\n\n");
+    console_set_color(JCOL_WHITE, JCOL_BG);
+    kprintf("Version: %s\n", JAROS_VERSION_STRING);
+    console_write("Architecture: x86_64\n");
+    console_write("Mode: Live Environment\n\n");
+    console_set_color(JCOL_GRAY, JCOL_BG);
+    console_write("Type 'help' to see available commands.\n\n");
+}
+
+void shell_print_prompt(void)
+{
+    console_set_color(JCOL_AMBER, JCOL_BG);
+    console_write("jaros@live");
+    console_set_color(JCOL_GRAY, JCOL_BG);
+    console_write(":~$ ");
+    console_set_color(JCOL_WHITE, JCOL_BG);
+}
+
+/* redraw the editable part of the line at the current cursor position */
+static void redraw_input(const char *buf, int pos)
+{
+    (void)pos;
+    console_write(buf);
+}
+
+/* erase the visible input line back to its start (cursor is at its end) */
+static void erase_input(int shown)
+{
+    for (int i = 0; i < shown; i++)
+        console_putc('\b');
+}
+
+void shell_run(void)
+{
+    char line[LINE_MAX];
+    char prev[LINE_MAX];
+    char *argv[JAROS_MAX_ARGS + 1];
+    uint64_t last_blink = 0;
+    int blink_on = 0;
+    int cursor_off_col;
+
+    hist = (struct command_history *)pmm_alloc(sizeof(struct command_history));
+    if (!hist) {
+        static struct command_history static_hist;
+        hist = &static_hist;
+        klog("[shell] WARNING: history fell back to static buffer\n");
+    }
+    history_init(hist);
+    shell_hist_ptr = hist;   /* visible to the `history` command */
+
+    banner();
+    klog("[shell] ready - interactive prompt is up\n");
+
+    for (;;) {
+        int len = 0;
+        int shown = 0;
+        int hist_saved = 0;
+        prev[0] = 0;
+        hist_nav = 0;
+
+        shell_print_prompt();
+        cursor_off_col = -1;
+
+        for (;;) {
+            /* blink while idle */
+            uint64_t now = pit_ticks();
+            if (now - last_blink >= BLINK_TICKS) {
+                last_blink = now;
+                blink_on = !blink_on;
+                console_cursor_show(blink_on);
+                if (blink_on)
+                    cursor_off_col = -2;   /* remember it is drawn */
+            }
+
+            if (!kbd_available()) {
+                __asm__ volatile("hlt");   /* sleep until an interrupt */
+                continue;
+            }
+
+            /* hide cursor before touching the line */
+            if (blink_on) {
+                console_cursor_show(0);
+                blink_on = 0;
+                cursor_off_col = -1;
+            }
+
+            int k = kbd_getkey();
+            if (k == -127)
+                continue;    /* spurious wake */
+            if (k == '\n') {
+                if (cursor_off_col == -2)
+                    console_cursor_show(0);
+                console_putc('\n');
+                break;
+            }
+            if (k == '\b') {
+                if (len > 0) {
+                    console_putc('\b');
+                    len--;
+                    shown--;
+                    line[len] = 0;
+                }
+                continue;
+            }
+            if (k == KKEY_UP || k == KKEY_DOWN) {
+                const char *h = NULL;
+                if (k == KKEY_UP) {
+                    if (hist_nav < history_count(hist) &&
+                        hist_nav < JAROS_HISTORY_MAX)
+                        hist_nav++;
+                    h = history_get(hist, hist_nav - 1);
+                } else {
+                    if (hist_nav > 0)
+                        hist_nav--;
+                    h = hist_nav > 0 ? history_get(hist, hist_nav - 1) : NULL;
+                }
+                if (!hist_saved) {
+                    for (int i = 0; i < len; i++)
+                        prev[i] = line[i];
+                    prev[len] = 0;
+                    hist_saved = 1;
+                }
+                erase_input(shown);
+                shown = 0;
+                len = 0;
+                line[0] = 0;
+                const char *src = h ? h : prev;
+                if (src && src[0]) {
+                    while (src[shown] && shown < LINE_MAX - 1) {
+                        line[shown] = src[shown];
+                        shown++;
+                    }
+                    line[shown] = 0;
+                    len = shown;
+                    redraw_input(line, 0);
+                }
+                continue;
+            }
+            if (k < 0)
+                continue;    /* other special keys unused by the line editor */
+            if (k == '\r')
+                continue;
+            if (k == '\t')
+                k = ' ';
+            if (len < LINE_MAX - 1) {
+                line[len++] = (char)k;
+                line[len] = 0;
+                shown++;
+                console_putc((char)k);
+            }
+        }
+
+        line[len] = 0;
+
+        if (len > 0)
+            klog("[shell] exec: %s\n", line);
+
+        history_push(hist, line);
+
+        int argc = parse_line(line, argv, JAROS_MAX_ARGS);
+        if (argc == 0)
+            continue;
+
+        commands_dispatch(argc, argv, line);
+    }
+}

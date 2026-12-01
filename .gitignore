@@ -1,0 +1,11 @@
+# build output
+build/
+isoroot/
+
+# generated ISOs (built by CI; artifacts attached to every run)
+*.iso
+
+# editor / OS noise
+*.swp
+*~
+.DS_Store

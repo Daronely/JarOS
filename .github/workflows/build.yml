@@ -1,0 +1,42 @@
+name: Build JarOS ISO
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build and validate the ISO
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang lld gcc nasm mtools dosfstools xorriso python3-pil
+
+      - name: Build ISO
+        run: make iso
+
+      - name: Validate ISO structure (El Torito / FAT / PE / ELF)
+        run: make check
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JarOS-0.2.0-x86_64-ISO
+          path: JarOS-0.2.0-x86_64.iso
+          if-no-files-found: error
+
+      - name: Upload bootloader + kernel binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: JarOS-0.2.0-binaries
+          path: |
+            build/boot/BOOTX64.EFI
+            build/kernel/kernel.elf
+          if-no-files-found: error
