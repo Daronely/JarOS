@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Bootloader system requirements validation.
+ * JarOS 0.3.0 - Bootloader system requirements validation.
  */
 #ifndef JAROS_BL_REQUIREMENTS_H
 #define JAROS_BL_REQUIREMENTS_H
@@ -10,7 +10,7 @@
 #include "memmap.h"
 
 /*
- * Each requirement maps to a real need of the 0.2.0 kernel:
+ * Each requirement maps to a real need of the 0.3.0 kernel:
  *   - CPU architecture + long mode: the kernel is 64-bit code
  *   - NX / XD: exploitation hardening; not strictly required
  *   - memory: kernel image + stack + heap + framebuffer bookkeeping
@@ -45,6 +45,13 @@ struct kernel_facts {
     uint64_t memsz;          /* total PT_LOAD memsz               */
     uint64_t min_paddr, max_paddr;
     uint64_t entry;
+
+    /* install payload (0.3.0): the raw file images kept in memory so the
+     * kernel's `install` command can write a bootable hard disk */
+    uint8_t  *kernel_file;      /* KERNEL.ELF file image (pool)   */
+    uint64_t kernel_file_size;
+    uint8_t  *self_file;        /* BOOTX64.EFI file image (pool)  */
+    uint64_t self_file_size;
 };
 
 void requirements_check(struct requirements_result *rr,

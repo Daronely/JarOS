@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Boot protocol shared between the custom UEFI bootloader
+ * JarOS 0.3.0 - Boot protocol shared between the custom UEFI bootloader
  * and the JarOS kernel.
  *
  * Hand-off contract (documented in docs/BOOT_PROTOCOL.md):
@@ -34,7 +34,12 @@
  */
 #define JAROS_BOOT_MAGIC 0x3142534F5352414AULL
 
-#define JAROS_BOOT_PROTOCOL_VERSION 1
+#define JAROS_BOOT_PROTOCOL_VERSION 1   /* + install payload in 0.3.0    */
+
+/* install file kinds */
+#define JAROS_FILE_BOOTLOADER 1   /* BOOTX64.EFI - the loader itself   */
+#define JAROS_FILE_KERNEL     2   /* KERNEL.ELF - the JarOS kernel     */
+#define JAROS_FILE_CONFIG     3   /* JAROS.INI - boot configuration    */
 
 /* flags */
 #define JAROS_BOOT_F_SECURE_BOOT      (1u << 0) /* secure boot reported ON   */
@@ -42,6 +47,21 @@
 #define JAROS_BOOT_F_RSDP_V2          (1u << 2) /* ACPI 2.0+ (XSDT)          */
 #define JAROS_BOOT_F_TIME_VALID       (1u << 3) /* EFI GetTime succeeded     */
 #define JAROS_BOOT_F_EXITED_BS        (1u << 4) /* ExitBootServices called   */
+#define JAROS_BOOT_F_BOOT_FILES       (1u << 5) /* loader/kernel files mapped */
+
+/* the files the `install` command writes to the hard disk (they are held
+ * in memory by the bootloader and handed to the kernel through these
+ * pointers) */
+#define JAROS_INSTALL_MAX 4
+
+/* install payload slot: one loadable file image */
+struct jaros_install_file {
+    uint64_t addr;          /* physical memory of the file image   */
+    uint64_t size;          /* size in bytes                       */
+    uint8_t  kind;          /* JAROS_FILE_*                       */
+    uint8_t  _pad[7];
+    char     name[24];      /* on-disk name, e.g. "BOOTX64.EFI"   */
+} __attribute__((packed));
 
 /* framebuffer format codes (normalised by the bootloader) */
 #define JAROS_FB_RGBX 0  /* [31:24]R [23:16]G [15:8]B [7:0]X */
@@ -137,11 +157,19 @@ struct jaros_boot_info {
     /* identity of the loader --------------------------------------------- */
     char bootloader_version[32];
 
+    /* install payload (v1.1) -------------------------------------------- */
+    /* bootloader image + kernel image + boot configuration, kept in
+     * memory by the bootloader so the live shell's `install` command can
+     * write a bootable hard disk without any UEFI service. */
+    uint32_t install_count;             /* number of valid slots (0..4)  */
+    uint32_t install_flags;              /* reserved, 0                  */
+    struct jaros_install_file install_files[JAROS_INSTALL_MAX];
+
 } __attribute__((packed));
 
 /* Compile-time sanity: the kernel and the bootloader must agree on the
  * layout of this structure. */
-_Static_assert(sizeof(struct jaros_boot_info) == 486,
+_Static_assert(sizeof(struct jaros_boot_info) == 686,
                "jaros_boot_info layout changed - update both sides");
 
 #endif /* JAROS_BOOT_PROTOCOL_H */

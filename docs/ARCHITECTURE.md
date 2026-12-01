@@ -1,4 +1,4 @@
-# JarOS 0.2.0 — Architecture
+# JarOS 0.3.0 — Architecture
 
 ## Boot flow (the whole system)
 
@@ -18,6 +18,8 @@ JarOS bootloader                      boot/bootloader/
    |  5. graphics output              GOP query/select 1024x768x32
    |  6. kernel image located         SimpleFileSystem -> EFI/BOOT/KERNEL.ELF
    |  7. kernel validation            full ELF64 header set check
+   |  7b. install payload             bootloader + kernel images held
+   |                                   in memory for the installer
    |  8. requirements validation      7 checks, CRITICAL vs OPTIONAL
    |  9. system report                detected values only
    | 10. segment loading              PT_LOAD -> p_paddr, .bss zeroed
@@ -33,10 +35,36 @@ JarOS kernel                          kernel/
    v
 JarOS live shell                      shell/
    |
-   |  prompt, line editing, history, 14 commands
+   |  prompt, line editing, history, 19 commands + installer
    v
 reboot / shutdown (EFI runtime ResetSystem, ACPI S5 fallback)
 ```
+
+## Why the kernel is written in C (not Rust)
+
+The kernel, bootloader and shell are plain freestanding **C**, compiled
+with the system GCC/clang. The reasons are deliberate:
+
+1. **Zero runtime.** A bare-metal kernel has no allocator, no panic
+   handler and no unwinder to lean on. C compiles to exactly the
+   instructions you write; Rust's `no_std` surface (alloc error
+   handlers, panic semantics, core bring-up) would add machinery that
+   does not pay for itself at this codebase size.
+2. **Direct hardware access.** Every driver here is port I/O, physical
+   pointers and bitfields. C expresses those one-to-one; `unsafe`
+   wrappers would carry all of the risk of C with extra ceremony.
+3. **The build chain is the host toolchain.** The bootloader is a
+   PE32+ image built with clang+lld and GNU headers; the kernel is a
+   static ELF64. Both need nothing more than `gcc`, `nasm` and `ld` —
+   no cross-compiled Rust target, no `rustup`, no `cargo` for the
+   firmware ABI. That keeps `make iso` reproducible everywhere.
+4. **Porting cost.** The pieces most worth borrowing from Rust
+   (bounds-checked slices, `Result`) are exactly the pieces a kernel
+   ends up hand-rolling anyway (checked accessors, error codes).
+
+The architecture keeps module seams clean (`kernel/drivers/`,
+`kernel/mm/`, `shell/`) so a Rust driver could be introduced later
+behind a C ABI without rewriting the system.
 
 ## Module map
 
@@ -52,6 +80,7 @@ boot/
     hwinfo.c/h           firmware / Secure Boot / GOP / Block I/O / ACPI
     requirements.c/h     system requirement checks (OK / WARN / FAIL)
     elfload.c/h          ELF64 validation + physical segment loading
+    selfread.c/h         reads BOOTX64.EFI back (install payload)
     boot.c/h             boot info block + ExitBootServices + jump
     util.c/h             snprintf, UTF-16 -> ASCII helpers
 include/jaros/
@@ -69,12 +98,18 @@ kernel/
     cpuid.c/h            kernel-side CPUID (cpuinfo/sysinfo commands)
     power.c/h            reboot/shutdown (EFI runtime + ACPI S5 fallback)
   console/
-    console.c/h          framebuffer text console, kprintf, colors, cursor
+    console.c/h          framebuffer text console, kprintf, colors, cursor,
+                         integer font scaling (br/sr zoom)
     fb.c/h               pixel-level framebuffer driver (mask-based)
     font.c/h             embedded 8x16 bitmap font (generated)
   drivers/
     keyboard.c/h         interrupt-driven PS/2 keyboard, ring buffer
     serial.c/h           COM1 klog
+    ata.c/h              ATA/ATAPI PIO disk driver (probe, IDENTIFY,
+                         LBA28/48 read/write, flush)
+    mkboot.c/h           MBR + FAT16 volume builder (the disk side of
+                         `install`: partition table, boot sector, FATs,
+                         directory tree, file writing)
   mm/
     pmm.c/h              bump allocator over the largest usable region
   core/
@@ -84,7 +119,8 @@ shell/
   shell.c/h              prompt, line editor, blinking cursor, history nav
   parser.c/h             whitespace tokenizer
   history.c/h            in-memory command history (heap allocated)
-  commands.c/h           command table + 14 implementations
+  commands.c/h           command table + 19 implementations (incl. the
+                         interactive installer)
 tools/
   mkfont.py              bitmap font generator (Pillow)
   mkefiiso.py            FAT image + El Torito ISO builder
@@ -121,7 +157,7 @@ bootloader loader simple (no relocations) and keeps debugging trivial
 (panic RIPs map 1:1 to `nm` output). A PIE kernel is possible later via
 `R_X86_64_RELATIVE` processing in the bootloader.
 
-**Bump allocator now, page allocator later.** 0.2.0 needs small allocations
+**Bump allocator now, page allocator later.** 0.3.0 needs small allocations
 (history buffer); the PMM hands out aligned chunks from the largest
 `EfiConventionalMemory` region and exposes free-space accounting to
 `meminfo`. The structure isolates callers for a future frame allocator +

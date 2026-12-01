@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Legacy 8259 PIC driver.
+ * JarOS 0.3.0 - Legacy 8259 PIC driver.
  */
 #ifndef JAROS_ARCH_PIC_H
 #define JAROS_ARCH_PIC_H

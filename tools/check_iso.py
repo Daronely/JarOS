@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JarOS 0.2.0 - tools/check_iso.py
+JarOS 0.3.0 - tools/check_iso.py
 
 Structural validation of the bootable ISO (run before ever launching a
 VM - this is what would have caught the classic

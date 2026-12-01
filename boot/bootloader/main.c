@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Custom UEFI bootloader entry point.
+ * JarOS 0.3.0 - Custom UEFI bootloader entry point.
  *
  * Boot flow (every line on screen reflects a real, completed operation):
  *
@@ -21,6 +21,7 @@
 #include "hwinfo.h"
 #include "requirements.h"
 #include "elfload.h"
+#include "selfread.h"
 #include "boot.h"
 #include "jaros/boot_protocol.h"
 
@@ -44,7 +45,8 @@ static const char *const LOGO[] = {
 #define STEP_GRAPHICS     4
 #define STEP_KERNEL_IMAGE 5
 #define STEP_KERNEL_VALID 6
-#define STEP_COUNT        7
+#define STEP_INSTALL_PAYLOAD 7
+#define STEP_COUNT        8
 
 static const char *const STEP_NAMES[STEP_COUNT] = {
     "UEFI Environment Detected",
@@ -54,17 +56,56 @@ static const char *const STEP_NAMES[STEP_COUNT] = {
     "Graphics Output Initialized",
     "Kernel Image Located",
     "Kernel Validation Passed",
+    "Install Payload Ready",
 };
 
 #define ST_OK    0
 #define ST_RUN   1
 #define ST_FAIL  2
+#define ST_WARN  3
 
 static int step_status[STEP_COUNT];
 
 /* ------------------------------------------------------------------ */
 /* UI drawing                                                          */
 /* ------------------------------------------------------------------ */
+
+/*
+ * Progress bar. `done` counts real, completed steps - the bar and the
+ * percentage only move when an operation actually finished.
+ */
+static void draw_progress(int done, int total)
+{
+    int cols, rows;
+    con_get_size(&cols, &rows);
+
+    int bar_w = 30;
+    if (bar_w > cols - 24)
+        bar_w = cols - 24;
+    if (bar_w < 10)
+        bar_w = 10;
+
+    int fill = total ? (done * bar_w) / total : 0;
+
+    char bar[64];
+    int o = 0;
+    for (int i = 0; i < bar_w; i++)
+        bar[o++] = (i < fill) ? '#' : '.';
+    bar[o] = 0;
+
+    int pct = total ? (done * 100) / total : 0;
+
+    con_goto(cols > 60 ? 10 : 1, 13 + STEP_COUNT + 1);
+    con_attr(COL_DIM, COL_BG);
+    con_print("[");
+    con_attr(COL_AMBER, COL_BG);
+    con_print(bar);
+    con_attr(COL_DIM, COL_BG);
+    con_print("]");
+    con_attr(COL_AMBER, COL_BG);
+    con_printf(" %3d%%", pct);
+    con_attr(COL_TEXT, COL_BG);
+}
 
 static void draw_header(int subtitle_row)
 {
@@ -115,6 +156,11 @@ static void draw_step(int idx)
         con_print("[ .. ]");
         con_attr(COL_TEXT, COL_BG);
         con_printf(" %s", STEP_NAMES[idx]);
+    } else if (step_status[idx] == ST_WARN) {
+        con_attr(COL_WARN, COL_BG);
+        con_print("[SKIP]");
+        con_attr(COL_DIM, COL_BG);
+        con_printf(" %s", STEP_NAMES[idx]);
     } else {
         con_attr(COL_FAIL, COL_BG);
         con_print("[FAIL]");
@@ -122,27 +168,11 @@ static void draw_step(int idx)
         con_printf(" %s", STEP_NAMES[idx]);
     }
 
-    /* progress bar + percentage */
+    /* progress bar + percentage (only real completions count) */
     int done = 0;
     for (int i = 0; i < STEP_COUNT; i++)
         if (step_status[i] == ST_OK) done++;
-
-    int bar_w = 32;
-    int fill = (done * bar_w) / STEP_COUNT;
-    char bar[80];
-    int o = 0;
-    bar[o++] = '[';
-    for (int i = 0; i < bar_w; i++)
-        bar[o++] = (i < fill) ? '#' : '.';
-    bar[o++] = ']';
-    bar[o++] = 0;
-
-    con_goto(cols > 60 ? 10 : 1, 13 + STEP_COUNT + 1);
-    con_attr(COL_AMBER, COL_BG);
-    con_print(bar);
-    con_attr(COL_DIM, COL_BG);
-    con_printf("  %d%%", (done * 100) / STEP_COUNT);
-    con_attr(COL_TEXT, COL_BG);
+    draw_progress(done, STEP_COUNT);
 
     con_goto(2, rows - 2);
     con_attr(COL_DIM, COL_BG);
@@ -154,9 +184,12 @@ static void draw_step(int idx)
 static void boot_screen_redraw(void)
 {
     draw_header(1);
+    int done = 0;
     for (int i = 0; i < STEP_COUNT; i++) {
-        if (step_status[i] == ST_OK)
+        if (step_status[i] == ST_OK) {
             draw_step(i);
+            done++;
+        }
     }
     /* draw remaining pending lines dim so the list is visible */
     for (int i = 0; i < STEP_COUNT; i++) {
@@ -170,27 +203,7 @@ static void boot_screen_redraw(void)
             con_printf(" %s", STEP_NAMES[i]);
         }
     }
-    /* progress bar redraw */
-    int done = 0;
-    for (int i = 0; i < STEP_COUNT; i++)
-        if (step_status[i] == ST_OK) done++;
-    int cols, rows;
-    con_get_size(&cols, &rows);
-    int bar_w = 32;
-    int fill = (done * bar_w) / STEP_COUNT;
-    char bar[80];
-    int o = 0;
-    bar[o++] = '[';
-    for (int i = 0; i < bar_w; i++)
-        bar[o++] = (i < fill) ? '#' : '.';
-    bar[o++] = ']';
-    bar[o++] = 0;
-    con_goto(cols > 60 ? 10 : 1, 13 + STEP_COUNT + 1);
-    con_attr(COL_AMBER, COL_BG);
-    con_print(bar);
-    con_attr(COL_DIM, COL_BG);
-    con_printf("  %d%%", (done * 100) / STEP_COUNT);
-    con_attr(COL_TEXT, COL_BG);
+    draw_progress(done, STEP_COUNT);
 }
 
 static void step_begin(int idx)
@@ -204,6 +217,12 @@ static void step_done(int idx)
     step_status[idx] = ST_OK;
     draw_step(idx);
     gBS->Stall(220000);   /* let the step be seen; state already real */
+}
+
+static void step_warn(int idx)
+{
+    step_status[idx] = ST_WARN;
+    draw_step(idx);
 }
 
 static void step_fail(int idx)
@@ -286,6 +305,18 @@ static void requirements_screen(const struct requirements_result *rr)
     int label_col = 8;
     int status_col = cols - 26;
 
+    /* boxed table: top rule */
+    con_goto(label_col - 2, 11);
+    con_attr(COL_DIM, COL_BG);
+    {
+        char top[96];
+        int w = 0;
+        int width = status_col - label_col + 9;
+        while (w < width && w < 94) top[w++] = '-';
+        top[w] = 0;
+        con_print(top);
+    }
+
     for (int i = 0; i < REQ_COUNT; i++) {
         const struct requirement *r = &rr->items[i];
         con_goto(label_col, 12 + i);
@@ -312,7 +343,19 @@ static void requirements_screen(const struct requirements_result *rr)
         con_attr(COL_TEXT, COL_BG);
     }
 
-    con_goto(8, 12 + REQ_COUNT + 2);
+    /* boxed table: bottom rule */
+    con_goto(label_col - 2, 12 + REQ_COUNT);
+    con_attr(COL_DIM, COL_BG);
+    {
+        char bot[96];
+        int w = 0;
+        int width = status_col - label_col + 9;
+        while (w < width && w < 94) bot[w++] = '-';
+        bot[w] = 0;
+        con_print(bot);
+    }
+
+    con_goto(8, 14 + REQ_COUNT);
     con_attr(rr->passed ? COL_OK : COL_FAIL, COL_BG);
     con_print(rr->passed ? "VALIDATION PASSED" : "VALIDATION FAILED");
     con_attr(COL_TEXT, COL_BG);
@@ -372,12 +415,22 @@ static void report_screen(const struct hw_info *hw, const struct cpu_info *cpu,
                  (kf->memsz + 1023) / 1024, kf->entry);
     con_goto(c, 18); con_print(line);
 
-    con_goto(c, 20);
+    if (kf->kernel_file && kf->self_file) {
+        bl_snprintf(line, sizeof(line),
+                    "Install:      available (%.16s + %.16s held in memory)",
+                    "BOOTX64.EFI", "KERNEL.ELF");
+        con_goto(c, 19); con_print(line);
+    } else {
+        bl_snprintf(line, sizeof(line), "Install:      live-only (payload not retained)");
+        con_goto(c, 19); con_print(line);
+    }
+
+    con_goto(c, 21);
     con_attr(COL_OK, COL_BG);
     con_print("System Validation: PASSED");
     con_attr(COL_TEXT, COL_BG);
 
-    con_goto(c, 22);
+    con_goto(c, 23);
     con_attr(COL_AMBER, COL_BG);
     con_print("Starting JarOS...");
     con_attr(COL_TEXT, COL_BG);
@@ -539,6 +592,32 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     kf.min_paddr = kern.min_paddr;
     kf.max_paddr = kern.max_paddr;
     kf.entry = kern.entry;
+
+    /* step 7 (0.3.0): install payload - keep our own image in memory so
+     * the kernel's `install` command can build a bootable hard disk */
+    step_begin(STEP_INSTALL_PAYLOAD);
+    {
+        uint8_t *self = NULL;
+        uint64_t self_size = 0;
+        status = self_read(&self, &self_size);
+        if (!EFI_ERROR(status) && self && self_size) {
+            kf.self_file = self;
+            kf.self_file_size = self_size;
+            kf.kernel_file = kern.file;        /* kept alive on purpose */
+            kf.kernel_file_size = kern.file_size;
+            step_done(STEP_INSTALL_PAYLOAD);
+            serial_printf("[boot] install payload: BOOTX64.EFI %lu B + "
+                          "KERNEL.ELF %lu B retained for the installer\n",
+                          self_size, kern.file_size);
+        } else {
+            /* optional capability: boot continues, `install` will report
+             * that the payload is unavailable */
+            step_warn(STEP_INSTALL_PAYLOAD);
+            serial_printf("[boot] install payload: unavailable "
+                          "(status 0x%lx) - live-only boot\n",
+                          (uint64_t)status);
+        }
+    }
     step_done(STEP_KERNEL_VALID);
     serial_printf("[boot] kernel ELF: ET_EXEC x86_64, %d PT_LOAD, "
                   "entry 0x%lx, image 0x%lx-0x%lx\n",

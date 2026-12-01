@@ -1,6 +1,6 @@
 #include <stddef.h>
 /*
- * JarOS 0.2.0 - Interactive live shell.
+ * JarOS 0.3.0 - Interactive live shell.
  *
  * Line editor with backspace, blinking cursor and history navigation
  * (arrow up/down); everything is real keyboard input decoded by the
@@ -31,16 +31,18 @@ static void banner(void)
     console_clear();
     console_write("\n\n\n\n");
     console_set_color(JCOL_AMBER, JCOL_BG);
-    console_write_len("                JAROS LIVE SYSTEM", 32);
+    /* banner box, centred manually for the usual 80-col + widths */
+    console_write_len("               J A R O S   L I V E   S Y S T E M", 49);
     console_write("\n\n");
     console_set_color(JCOL_GRAY, JCOL_BG);
     console_write("Welcome to JarOS.\n\n");
     console_set_color(JCOL_WHITE, JCOL_BG);
-    kprintf("Version: %s\n", JAROS_VERSION_STRING);
+    kprintf("Version: %s \"Live Ember\"\n", JAROS_VERSION_STRING);
     console_write("Architecture: x86_64\n");
     console_write("Mode: Live Environment\n\n");
     console_set_color(JCOL_GRAY, JCOL_BG);
-    console_write("Type 'help' to see available commands.\n\n");
+    console_write("Type 'help' to see available commands.\n");
+    console_write("The shell is fully interactive - your keyboard, real commands.\n\n");
 }
 
 void shell_print_prompt(void)

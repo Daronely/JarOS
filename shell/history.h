@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Shell command history.
+ * JarOS 0.3.0 - Shell command history.
  */
 #ifndef JAROS_HISTORY_H
 #define JAROS_HISTORY_H

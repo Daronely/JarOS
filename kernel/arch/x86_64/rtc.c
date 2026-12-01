@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Real Time Clock (CMOS).
+ * JarOS 0.3.0 - Real Time Clock (CMOS).
  *
  * The classic PC RTC behind ports 0x70/0x71. Handles the update-in-
  * progress flag, BCD and binary modes, and validates the result before

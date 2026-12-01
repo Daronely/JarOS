@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - 8x16 bitmap font (ASCII 32..127).
+ * JarOS 0.3.0 - 8x16 bitmap font (ASCII 32..127).
  * GENERATED FILE - regenerate with: python3 tools/mkfont.py
  * Source font: DejaVuSansMono.ttf (DejaVu font licence,
  * free redistribution).

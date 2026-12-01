@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Linear framebuffer driver.
+ * JarOS 0.3.0 - Linear framebuffer driver.
  */
 #ifndef JAROS_FB_H
 #define JAROS_FB_H

@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; JarOS 0.2.0 - Kernel entry point.
+; JarOS 0.3.0 - Kernel entry point.
 ;
 ; Entered from the UEFI bootloader with (see docs/BOOT_PROTOCOL.md):
 ;   RDI = physical address of struct jaros_boot_info

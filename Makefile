@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# JarOS 0.2.0 - build system
+# JarOS 0.3.0 - build system
 #
 # The UEFI bootloader is a native PE32+ EFI application (built with a
 # Microsoft-ABI toolchain - clang/lld-link by default, mingw-w64 works too)
@@ -14,7 +14,7 @@
 #   make clean
 # ---------------------------------------------------------------------------
 
-VERSION := 0.2.0
+VERSION := 0.3.0
 ISO     := JarOS-$(VERSION)-x86_64.iso
 BUILD   := build
 TEST    := test
@@ -26,6 +26,13 @@ TEST    := test
 CC_BOOT ?= clang
 LD_BOOT ?= lld-link
 
+# GNU header chain for the windows-target freestanding build (stdint.h /
+# stddef.h & friends live in the GCC + glibc include trees). Override if
+# your GCC reports a different path (`gcc -print-search-dir`).
+GNU_INC1 ?= /usr/lib/gcc/x86_64-linux-gnu/14/include
+GNU_INC2 ?= /usr/include/x86_64-linux-gnu
+GNU_INC3 ?= /usr/include
+
 # Kernel: any x86-64 ELF compiler + GNU ld
 CC_KERN ?= gcc
 # note: AS is a make builtin - plain assignment wins
@@ -34,7 +41,8 @@ LD_KERN ?= ld
 
 BOOT_CFLAGS := --target=x86_64-pc-windows-gnu -O2 -Wall -Wextra \
 	       -Wno-unused-parameter -ffreestanding -fno-stack-protector \
-	       -fno-builtin -fshort-wchar -fno-pie
+	       -fno-builtin -fshort-wchar -fno-pie \
+	       -isystem $(GNU_INC1) -isystem $(GNU_INC2) -isystem $(GNU_INC3)
 BOOT_LDFLAGS := /entry:efi_main /subsystem:efi_application /nodefaultlib
 
 KERN_CFLAGS := -O2 -Wall -Wextra -ffreestanding -fno-stack-protector \

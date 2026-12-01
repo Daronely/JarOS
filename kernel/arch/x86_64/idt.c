@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - IDT + interrupt dispatch.
+ * JarOS 0.3.0 - IDT + interrupt dispatch.
  *
  * 256 gates: exceptions 0..31 with diagnostic dump screens, remapped
  * PIC IRQs at 32..47 (timer + keyboard). Unhandled vectors are logged,

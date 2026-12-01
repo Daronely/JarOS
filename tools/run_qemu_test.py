@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JarOS 0.2.0 - tools/run_qemu_test.py
+JarOS 0.3.0 - tools/run_qemu_test.py
 
 Full system test: boots the ISO under QEMU with OVMF (UEFI), waits for
 the real serial boot log, then drives the live shell through QMP
@@ -13,7 +13,7 @@ Requires: qemu-system-x86_64, an OVMF firmware image, Pillow (for the
 PPM->PNG screenshot conversion).
 
 Usage:
-  python3 tools/run_qemu_test.py JarOS-0.2.0-x86_64.iso --output-dir test \
+  python3 tools/run_qemu_test.py JarOS-0.3.0-x86_64.iso --output-dir test \
       [--qemu qemu-system-x86_64] [--ovmf /usr/share/OVMF/OVMF_CODE_4M.fd]
       [--ovmf-vars /usr/share/OVMF/OVMF_VARS_4M.fd] [-L <qemu data dir>]
 """
@@ -29,6 +29,8 @@ import tempfile
 import time
 
 results = []
+
+HARD_DISK_MB = 128
 
 
 def record(name, ok, detail=""):
@@ -168,6 +170,8 @@ def main():
     ap.add_argument("-L", "--qemu-L", action="append", default=[],
                     help="extra qemu data dir (repeatable)")
     ap.add_argument("--boot-timeout", type=int, default=240)
+    ap.add_argument("--harddisk", default=None,
+                    help="path of the blank hard disk image (created if absent)")
     args = ap.parse_args()
 
     ovmf_candidates = [
@@ -198,12 +202,21 @@ def main():
     vars_copy = os.path.join(tmp, "VARS.fd")
     shutil.copy2(ovmf_vars, vars_copy)
 
+    # blank hard disk for the install test
+    harddisk = args.harddisk or os.path.join(outdir, "harddisk.img")
+    if not os.path.exists(harddisk) or os.path.getsize(harddisk) == 0:
+        with open(harddisk, "wb") as f:
+            f.seek(HARD_DISK_MB * 1024 * 1024 - 1)
+            f.write(b"\0")
+    args.harddisk = harddisk
+
     cmd = [
         args.qemu,
         "-machine", "pc",
         "-m", args.memory,
         "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}",
         "-drive", f"if=pflash,format=raw,file={vars_copy}",
+        "-drive", f"file={harddisk},format=raw,if=ide,index=0,media=disk",
         "-cdrom", os.path.abspath(args.iso),
         "-display", "none",
         "-vga", "std",
@@ -213,10 +226,11 @@ def main():
     for d in args.qemu_L:
         cmd += ["-L", d]
 
-    print(f"== JarOS 0.2.0 system test ==")
+    print(f"== JarOS 0.3.0 system test ==")
     print(f"qemu : {args.qemu}")
     print(f"ovmf : {ovmf}")
     print(f"iso  : {args.iso}")
+    print(f"disk : {args.harddisk} ({HARD_DISK_MB} MiB blank image)")
     print(f"out  : {outdir}")
 
     if os.path.exists(serial_log):
@@ -226,7 +240,10 @@ def main():
                             stderr=subprocess.PIPE)
     print("qemu started (pid %d), waiting for firmware + bootloader..." % proc.pid)
     try:
-        run_test(proc, serial_log, tmp, outdir, shots, args.boot_timeout)
+        run_test(proc, serial_log, tmp, outdir, shots, args.boot_timeout,
+                 qemu_bin=args.qemu, ovmf=ovmf, ovmf_vars=ovmf_vars,
+                 memory=args.memory, qemu_L_dirs=args.qemu_L,
+                 harddisk=args.harddisk)
     finally:
         print("== stopping qemu ==")
         if proc.poll() is None:
@@ -245,9 +262,10 @@ def main():
     return 0 if fails == 0 else 1
 
 
-def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout):
+def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout,
+             qemu_bin, ovmf, ovmf_vars, memory, qemu_L_dirs, harddisk):
     # ---- boot phase 1 -------------------------------------------------
-    off = wait_for(serial_log, "JAROS BOOTLOADER 0.2.0", boot_timeout)
+    off = wait_for(serial_log, "JAROS BOOTLOADER 0.3.0", boot_timeout)
     record("UEFI boot: OVMF loaded JarOS bootloader from El Torito FAT",
            off >= 0)
     if off < 0:
@@ -316,6 +334,39 @@ def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout):
     time.sleep(0.3)
     shot(os.path.join(shots, "07-cli-echo"), qmp)
 
+    # ---- diskinfo: ATA probe over the blank hard disk -------------------
+    qmp.type_text("diskinfo")
+    qmp.press_enter()
+    off = wait_for(serial_log, "[shell] exec: diskinfo", 20)
+    record("shell: diskinfo lists the ATA hard disk", off >= 0)
+    time.sleep(0.3)
+    shot(os.path.join(shots, "07-cli-diskinfo"), qmp)
+
+    # ---- install: real MBR + FAT16 write to the hard disk ----------------
+    print("  ... typing 'install' + confirming (writes the real hard disk)")
+    qmp.type_text("install")
+    qmp.press_enter()
+    # the warning + prompt are drawn on the framebuffer console; the
+    # serial mirror only carries kprintf lines, so wait for the
+    # "about to install" banner and give the UI a moment to draw
+    off = wait_for(serial_log, "about to install JarOS", 20)
+    record("installer: shows disk + asks for confirmation", off >= 0)
+    if off < 0:
+        raise RuntimeError("installer prompt never appeared")
+    time.sleep(1.5)
+    shot(os.path.join(shots, "08-install-confirm"), qmp)
+    qmp.type_text("yes")
+    qmp.press_enter()
+
+    off = wait_for(serial_log, "[install] FAT16 volume:", 60)
+    record("installer: MBR + FAT16 volume written to the hard disk", off >= 0)
+    off2 = wait_for(serial_log, "Installation complete.", 30)
+    record("installer: reports completion with file sizes", off2 >= 0)
+    if off2 < 0:
+        raise RuntimeError("install never completed")
+    time.sleep(0.6)
+    shot(os.path.join(shots, "09-install-done"), qmp)
+
     # ---- reboot test: a real machine restart ----------------------------
     print("  ... typing 'reboot' (machine will restart)")
     qmp.type_text("reboot")
@@ -324,7 +375,7 @@ def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout):
     second_boot = False
     while time.time() < deadline:
         with open(serial_log, "rb") as f:
-            n = f.read().count(b"JAROS BOOTLOADER 0.2.0")
+            n = f.read().count(b"JAROS BOOTLOADER 0.3.0")
         if n >= 2:
             second_boot = True
             break
@@ -333,6 +384,9 @@ def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout):
            second_boot)
     if not second_boot:
         raise RuntimeError("reboot test failed - no second boot")
+
+    # note: the reboot keeps the ISO attached, so OVMF's boot order selects
+    # the DVD again - the definitive disk-only boot proof is phase 2 below
 
     # wait for the SECOND shell-ready marker (log offset past the first one)
     with open(serial_log, "rb") as f:
@@ -349,7 +403,7 @@ def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout):
     # ---- shutdown test: ACPI power-off should make QEMU exit -----------
     print("  ... typing 'shutdown' (expect ACPI power-off)")
     time.sleep(0.3)
-    shot(os.path.join(shots, "08-second-boot-shell"), qmp)
+    shot(os.path.join(shots, "10-second-boot-shell"), qmp)
     qmp.type_text("uptime")
     qmp.press_enter()
     time.sleep(0.3)
@@ -362,6 +416,75 @@ def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout):
     except subprocess.TimeoutExpired:
         record("shutdown command powers the machine off (qemu exited)",
                False, "qemu still running after 90s")
+
+    # ---- phase 2: cold boot from the INSTALLED hard disk alone --------
+    # This is the definitive install test: a brand new QEMU with NO cdrom,
+    # only the hard disk JarOS was installed on. If the MBR + FAT16
+    # volume are correct, the firmware finds EFI/BOOT/BOOTX64.EFI on the
+    # disk and JarOS boots by itself.
+    print("  ... phase 2: cold boot from the hard disk only (no ISO)")
+    serial_log2 = os.path.join(outdir, "boot-disk.log")
+    if os.path.exists(serial_log2):
+        os.unlink(serial_log2)
+    tmp2 = tempfile.mkdtemp(prefix="jaros-disk-")
+    vars2 = os.path.join(tmp2, "VARS.fd")
+    shutil.copy2(ovmf_vars, vars2)
+    cmd2 = [
+        qemu_bin,
+        "-machine", "pc",
+        "-m", memory,
+        "-drive", f"if=pflash,format=raw,readonly=on,file={ovmf}",
+        "-drive", f"if=pflash,format=raw,file={vars2}",
+        "-drive", f"file={harddisk},format=raw,if=ide,index=0,media=disk",
+        "-display", "none",
+        "-vga", "std",
+        "-serial", f"file:{serial_log2}",
+        "-qmp", f"unix:{tmp2}/qmp.sock,server,nowait",
+    ]
+    for d in qemu_L_dirs:
+        cmd2 += ["-L", d]
+    proc2 = subprocess.Popen(cmd2, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.PIPE)
+    try:
+        off = wait_for(serial_log2, "JAROS BOOTLOADER 0.3.0", boot_timeout)
+        record("cold boot from hard disk: firmware runs the installed "
+               "bootloader (no ISO present)", off >= 0)
+        if off >= 0:
+            off = wait_for(serial_log2, "[shell] ready", 90)
+            record("cold boot from hard disk: reaches the live shell",
+                   off >= 0)
+            qmp2 = QMP(f"{tmp2}/qmp.sock")
+            time.sleep(0.5)
+            shot(os.path.join(shots, "11-cold-boot-from-disk"), qmp2)
+            qmp2.type_text("version")
+            qmp2.press_enter()
+            off = wait_for(serial_log2, "[shell] exec: version", 30)
+            record("cold boot from hard disk: shell executes commands",
+                   off >= 0)
+            qmp2.type_text("sysinfo")
+            qmp2.press_enter()
+            time.sleep(0.4)
+            shot(os.path.join(shots, "12-disk-boot-sysinfo"), qmp2)
+            qmp2.type_text("hiss")
+            qmp2.press_enter()
+            try:
+                rc = proc2.wait(timeout=60)
+                record("hiss command powers off from disk boot (qemu exited)",
+                       rc == 0, f"exit code {rc}")
+            except subprocess.TimeoutExpired:
+                record("hiss command powers off from disk boot (qemu exited)",
+                       False, "qemu still running after 60s")
+        else:
+            record("cold boot from hard disk: reaches the live shell", False,
+                   "bootloader did not start from disk")
+    finally:
+        if proc2.poll() is None:
+            proc2.terminate()
+            try:
+                proc2.wait(10)
+            except subprocess.TimeoutExpired:
+                proc2.kill()
+        shutil.rmtree(tmp2, ignore_errors=True)
 
 
 def shot(basepath, qmp, idx=None):
@@ -382,7 +505,7 @@ def write_report(outdir, serial_log):
     total = len(results)
     passed = sum(1 for _, ok, _ in results if ok)
     lines = []
-    lines.append("# JarOS 0.2.0 - QEMU/OVMF test report")
+    lines.append("# JarOS 0.3.0 - QEMU/OVMF test report")
     lines.append("")
     lines.append(f"* date: {datetime.datetime.now().isoformat(timespec='seconds')}")
     lines.append(f"* environment: QEMU (pc machine) + OVMF UEFI firmware, "

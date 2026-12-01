@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Bootloader string helpers.
+ * JarOS 0.3.0 - Bootloader string helpers.
  */
 #include "util.h"
 

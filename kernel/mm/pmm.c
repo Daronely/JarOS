@@ -1,10 +1,10 @@
 /*
- * JarOS 0.2.0 - Kernel physical memory manager.
+ * JarOS 0.3.0 - Kernel physical memory manager.
  *
  * The UEFI memory map (snapshot taken right before ExitBootServices) is
  * parsed to find usable RAM. The largest free region above the kernel
  * image becomes the kernel heap - a 16-byte aligned bump allocator,
- * exactly enough for 0.2.0 (history, future buffers), and deliberately
+ * exactly enough for 0.3.0 (history, future buffers), and deliberately
  * structured so a full frame allocator/page tables can replace it
  * later without touching callers.
  */

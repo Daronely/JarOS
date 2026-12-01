@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Kernel text console over the linear framebuffer.
+ * JarOS 0.3.0 - Kernel text console over the linear framebuffer.
  */
 #ifndef JAROS_CONSOLE_H
 #define JAROS_CONSOLE_H
@@ -21,6 +21,10 @@ struct pt_regs;
 #define JCOL_CYAN    0x58C7E0
 
 int console_init(struct jaros_boot_info *bi);
+
+/* terminal zoom (br / sr shell commands): 1 = 8x16, 2 = 16x32, ... */
+int console_get_scale(void);
+int console_set_scale(int scale);
 
 void console_clear(void);
 void console_putc(char c);

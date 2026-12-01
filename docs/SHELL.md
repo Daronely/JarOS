@@ -1,4 +1,4 @@
-# JarOS 0.2.0 — Shell reference
+# JarOS 0.3.0 — Shell reference
 
 Live shell prompt: `jaros@live:~$`
 
@@ -22,8 +22,13 @@ provide says so instead of printing fake output.
 | `echo <text>` | print `<text>` |
 | `date` | RTC date/time — *only* if the RTC reads back sane values |
 | `history` | the executed commands, newest last |
+| `diskinfo` | list detected ATA/ATAPI disks: position (primary/secondary, master/slave), model, capacity, sector size |
+| `install` | **install JarOS to the hard disk**: shows the target disk, warns that it will be erased, waits for a typed `yes`, then writes a real MBR + FAT16 boot volume containing the bootloader and kernel, and reports the result |
+| `br` | bigger terminal font (8x16 -> 16x32 -> 24x48 cells) |
+| `sr` | smaller terminal font (step back down the scale) |
 | `reboot` | restart the machine (EFI runtime cold reset, keyboard-controller fallback) |
-| `shutdown` | power off (EFI runtime shutdown, ACPI S5 via the FADT PM1a control register, QEMU debug-port fallback) |
+| `hiss` | quiet power-off: no message, just ACPI/EFI shutdown |
+| `shutdown` | power off with a goodbye message (EFI runtime shutdown, ACPI S5 via the FADT PM1a control register, QEMU debug-port fallback) |
 
 Unknown commands print `jaros: command not found: <cmd> (type 'help')`.
 
@@ -33,7 +38,7 @@ Examples:
 jaros@live:~$ sysinfo
 JAROS SYSTEM INFORMATION
 
-system               JarOS 0.2.0 (live)
+system               JarOS 0.3.0 (live)
 architecture         x86-64
 processor            QEMU Virtual CPU version 2.5+
 cpus                 1 logical
@@ -56,5 +61,13 @@ Design notes:
 - `date` validates the RTC read (update-in-progress window, BCD/binary
   mode, sane ranges) before trusting it; a dead CMOS battery prints
   `date: no valid time source` rather than a fabricated timestamp
-- `reboot`/`shutdown` log the request to the serial log, then actually
-  reset/power-off the machine
+- `reboot`/`shutdown`/`hiss` log the request to the serial log, then
+  actually reset/power-off the machine
+- `install` only writes when the bootloader was able to hold its own image
+  in memory (the payload is reported on the `bootinfo` screen); booting the
+  official ISO always provides it
+- `install` is deliberately explicit: it prints exactly what will happen,
+  requires typing `yes`, and only then touches the disk — the write itself
+  is a bootable MBR + FAT16 volume any UEFI firmware can boot on its own
+- `br`/`sr` re-render every cell at the new scale; the console grid
+  (columns x rows) is recomputed from the framebuffer size immediately

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Power control (reboot / shutdown).
+ * JarOS 0.3.0 - Power control (reboot / shutdown).
  */
 #ifndef JAROS_ARCH_POWER_H
 #define JAROS_ARCH_POWER_H

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Bootloader to kernel hand-off.
+ * JarOS 0.3.0 - Bootloader to kernel hand-off.
  *
  * This is the moment the firmware stops existing as a service provider:
  *   1. a private kernel stack is allocated (EFI_LOADER_DATA, stays mapped)
@@ -118,6 +118,32 @@ EFI_STATUS boot_handoff(const struct cpu_info *cpu,
 
     bl_snprintf(bi->bootloader_version, sizeof(bi->bootloader_version),
                 "JarOS Bootloader %s", JAROS_VERSION_STRING);
+
+    /* install payload (v1.1): kernel + bootloader images in memory ------ */
+    if (kf->kernel_file && kf->kernel_file_size &&
+        kf->self_file && kf->self_file_size) {
+        bi->install_count = 2;
+        bi->install_files[0].addr = (uint64_t)(uintptr_t)kf->self_file;
+        bi->install_files[0].size = kf->self_file_size;
+        bi->install_files[0].kind = JAROS_FILE_BOOTLOADER;
+        for (int i = 0; i < 11; i++)    /* "BOOTX64.EFI" + NUL */
+            bi->install_files[0].name[i] = "BOOTX64.EFI"[i];
+        bi->install_files[0].name[11] = 0;
+        bi->install_files[1].addr = (uint64_t)(uintptr_t)kf->kernel_file;
+        bi->install_files[1].size = kf->kernel_file_size;
+        bi->install_files[1].kind = JAROS_FILE_KERNEL;
+        for (int i = 0; i < 11; i++)    /* "KERNEL.ELF" + NUL */
+            bi->install_files[1].name[i] = "KERNEL.ELF"[i];
+        bi->install_files[1].name[11] = 0;
+        bi->flags |= JAROS_BOOT_F_BOOT_FILES;
+        serial_printf("[boot] install payload: bootloader %lu B + kernel "
+                      "%lu B held in memory\n",
+                      kf->self_file_size, kf->kernel_file_size);
+    } else {
+        bi->install_count = 0;
+        serial_printf("[boot] install payload: not available (files not "
+                      "held)\n");
+    }
 
     serial_printf("[boot] boot info: %u bytes at 0x%lx\n",
                   (unsigned)sizeof(*bi), (uint64_t)(uintptr_t)bi);

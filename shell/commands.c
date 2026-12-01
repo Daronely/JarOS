@@ -1,17 +1,23 @@
 /*
- * JarOS 0.2.0 - JarOS live shell commands.
+ * JarOS 0.3.0 - JarOS live shell commands.
  *
  * Every command is real: hardware facts come from the boot protocol /
- * CPUID / UEFI memory map / RTC, the uptime comes from the PIT tick
- * counter, reboot and shutdown go through EFI runtime services with
- * legacy fallbacks. Commands that need something the machine cannot
- * provide say so instead of printing fake output.
+ * CPUID / UEFI memory map / RTC / ATA, the uptime comes from the PIT
+ * tick counter, reboot and shutdown go through EFI runtime services
+ * with legacy fallbacks, and `install` stamps a real MBR + FAT16
+ * bootable volume on the selected hard disk. Commands that need
+ * something the machine cannot provide say so instead of printing
+ * fake output.
  */
 #include "commands.h"
 #include "parser.h"
 #include "history.h"
 #include "../kernel/console/console.h"
+#include "../kernel/console/font.h"
 #include "../kernel/drivers/serial.h"
+#include "../kernel/drivers/ata.h"
+#include "../kernel/drivers/mkboot.h"
+#include "../kernel/drivers/keyboard.h"
 #include "../kernel/arch/x86_64/pit.h"
 #include "../kernel/arch/x86_64/rtc.h"
 #include "../kernel/arch/x86_64/cpuid.h"
@@ -25,6 +31,9 @@
 /* the shell's history ring (set by the shell at startup) */
 extern struct command_history *shell_hist_ptr;
 struct command_history *shell_hist_ptr;
+
+/* line confirmation helper used by `install` (exposed to shell.c) */
+int shell_confirm(const char *question);
 
 #define ECHO_MAX 512
 
@@ -49,35 +58,99 @@ static void kv(const char *key, const char *fmt, ...)
     console_write("\n");
 }
 
+/* rule line like "--- section ---" */
+static void section(const char *title)
+{
+    nl();
+    out_green(title);
+    nl();
+}
+
 /* ---- commands -------------------------------------------------------- */
 
 static void cmd_help(int argc, char *argv[])
 {
     (void)argc; (void)argv;
-    out_green("JarOS live shell - available commands\n\n");
-    static const struct { const char *cmd; const char *desc; } t[] = {
-        { "help",     "show this command list" },
-        { "clear",    "clear the terminal" },
-        { "version",  "show the JarOS version" },
-        { "about",    "about the JarOS project" },
-        { "sysinfo",  "show detected system summary" },
-        { "cpuinfo",  "show processor information" },
-        { "meminfo",  "show memory map and usage" },
+    out_green("JarOS live shell - command reference\n");
+    out_gray("Version ");
+    console_write(JAROS_VERSION_STRING);
+    out_gray(" - every command is real, no demo output.\n\n");
+
+    section("SYSTEM");
+    static const struct { const char *cmd; const char *desc; } t1[] = {
+        { "sysinfo",  "system summary (CPU, memory, firmware, boot)" },
+        { "cpuinfo",  "processor details + CPUID feature flags" },
+        { "meminfo",  "UEFI memory map + kernel heap usage" },
+        { "bootinfo", "boot protocol internals (addresses, flags)" },
         { "uptime",   "time elapsed since boot" },
-        { "bootinfo", "show boot protocol details" },
-        { "echo",     "print the given text" },
-        { "date",     "show RTC date/time" },
-        { "history",  "show the command history" },
-        { "reboot",   "restart the machine" },
-        { "shutdown", "power off the machine" },
+        { "date",     "RTC date/time (only if the clock is sane)" },
+        { "version",  "JarOS version + build stamp" },
     };
-    for (unsigned i = 0; i < sizeof(t) / sizeof(t[0]); i++) {
+    for (unsigned i = 0; i < sizeof(t1) / sizeof(t1[0]); i++) {
         out_amber("  ");
-        kprintf("%-10s", t[i].cmd);
+        kprintf("%-10s", t1[i].cmd);
         out_gray(" ");
-        console_write(t[i].desc);
+        console_write(t1[i].desc);
         nl();
     }
+
+    section("SHELL");
+    static const struct { const char *cmd; const char *desc; } t2[] = {
+        { "echo",     "print the given text" },
+        { "history",  "list previously entered commands" },
+        { "clear",    "clear the terminal" },
+        { "help",     "this command reference" },
+    };
+    for (unsigned i = 0; i < sizeof(t2) / sizeof(t2[0]); i++) {
+        out_amber("  ");
+        kprintf("%-10s", t2[i].cmd);
+        out_gray(" ");
+        console_write(t2[i].desc);
+        nl();
+    }
+
+    section("TERMINAL");
+    static const struct { const char *cmd; const char *desc; } t3[] = {
+        { "br",       "bigger terminal font (zoom in)" },
+        { "sr",       "smaller terminal font (zoom out)" },
+    };
+    for (unsigned i = 0; i < sizeof(t3) / sizeof(t3[0]); i++) {
+        out_amber("  ");
+        kprintf("%-10s", t3[i].cmd);
+        out_gray(" ");
+        console_write(t3[i].desc);
+        nl();
+    }
+
+    section("DISK & INSTALL");
+    static const struct { const char *cmd; const char *desc; } t4[] = {
+        { "install",  "install JarOS to a hard disk (with confirmation)" },
+        { "diskinfo", "list detected ATA disks" },
+    };
+    for (unsigned i = 0; i < sizeof(t4) / sizeof(t4[0]); i++) {
+        out_amber("  ");
+        kprintf("%-10s", t4[i].cmd);
+        out_gray(" ");
+        console_write(t4[i].desc);
+        nl();
+    }
+
+    section("POWER");
+    static const struct { const char *cmd; const char *desc; } t5[] = {
+        { "reboot",   "restart the machine" },
+        { "hiss",     "power off (quiet shutdown)" },
+        { "shutdown", "power off with a goodbye message" },
+    };
+    for (unsigned i = 0; i < sizeof(t5) / sizeof(t5[0]); i++) {
+        out_amber("  ");
+        kprintf("%-10s", t5[i].cmd);
+        out_gray(" ");
+        console_write(t5[i].desc);
+        nl();
+    }
+
+    nl();
+    out_gray("Type a command and press Enter. Arrow keys browse the history.\n");
     nl();
 }
 
@@ -104,12 +177,17 @@ static void cmd_about(int argc, char *argv[])
     (void)argc; (void)argv;
     out_green("About JarOS\n\n");
     console_write(
-        "JarOS is an independent computing environment: a custom UEFI\n"
-        "bootloader, a from-scratch x86-64 kernel and a live interactive\n"
-        "shell - no third party bootloader, kernel or libc involved.\n\n");
-    out_gray("version : "); console_write(JAROS_VERSION_STRING " (" JAROS_CODENAME ")\n");
-    out_gray("project : "); console_write(JAROS_PROJECT_URL "\n");
-    out_gray("licence : MIT\n\n");
+        "JarOS is a lightweight, independent operating system - built to\n"
+        "be small and simple, yet professional. Where Linux and Windows\n"
+        "ship decades of accumulated weight, JarOS takes you closer to\n"
+        "the machine: a custom UEFI bootloader, a from-scratch x86-64\n"
+        "kernel and a live shell, all written by hand, with no third\n"
+        "party bootloader, kernel or libc involved.\n\n");
+    out_gray("The goal: an OS you fully control and fully understand.\n\n");
+    kv("version", "%s (\"%s\")", JAROS_VERSION_STRING, JAROS_CODENAME);
+    kv("project", "%s", JAROS_PROJECT_URL);
+    kv("licence", "MIT");
+    nl();
 }
 
 static void cmd_sysinfo(int argc, char *argv[])
@@ -281,6 +359,16 @@ static void cmd_bootinfo(int argc, char *argv[])
         kv("boot wall clock", "not available");
     kv("exit boot services", "%s",
        (bi->flags & JAROS_BOOT_F_EXITED_BS) ? "called" : "no");
+    if (bi->flags & JAROS_BOOT_F_BOOT_FILES) {
+        kv("install payload", "%u file%s in memory",
+           bi->install_count, bi->install_count == 1 ? "" : "s");
+        for (uint32_t i = 0; i < bi->install_count && i < 4; i++)
+            kv("  slot", "%s (%llu B at 0x%llx)",
+               bi->install_files[i].name,
+               bi->install_files[i].size, bi->install_files[i].addr);
+    } else {
+        kv("install payload", "not retained (live-only boot)");
+    }
     nl();
 }
 
@@ -324,6 +412,192 @@ static void cmd_history(int argc, char *argv[])
     }
 }
 
+/* ---- terminal zoom (br / sr) ---------------------------------------- */
+
+static void cmd_br(int argc, char *argv[])
+{
+    (void)argc; (void)argv;
+    int s = console_get_scale();
+    if (console_set_scale(s + 1) == 0) {
+        out_green("terminal font: ");
+        kprintf("%dx%d cells (scale %d)\n", (FONT_W * console_get_scale()), (FONT_H * console_get_scale()),
+                console_get_scale());
+    } else {
+        out_red("br: already at maximum size\n");
+    }
+}
+
+static void cmd_sr(int argc, char *argv[])
+{
+    (void)argc; (void)argv;
+    int s = console_get_scale();
+    if (console_set_scale(s - 1) == 0) {
+        out_green("terminal font: ");
+        kprintf("%dx%d cells (scale %d)\n", (FONT_W * console_get_scale()), (FONT_H * console_get_scale()),
+                console_get_scale());
+    } else {
+        out_red("sr: already at minimum size\n");
+    }
+}
+
+/* ---- disk + install -------------------------------------------------- */
+
+static void cmd_diskinfo(int argc, char *argv[])
+{
+    (void)argc; (void)argv;
+    int n = ata_probe();
+    if (n == 0) {
+        out_red("diskinfo: no ATA disks detected\n");
+        return;
+    }
+    out_green("DETECTED DISKS\n\n");
+    out_gray("  #  device            model                     size\n");
+    for (int i = 0; i < n; i++) {
+        struct ata_disk *d = ata_get(i);
+        if (!d)
+            continue;
+        const char *pos = d->primary ? (d->master ? "primary master"
+                                      : "primary slave")
+                    : (d->master ? "secondary master" : "secondary slave");
+        console_set_color(JCOL_WHITE, JCOL_BG);
+        kprintf("  %d  %-17s %-24s ", i, pos, d->model);
+        console_set_color(JCOL_AMBER, JCOL_BG);
+        kprintf("%llu MiB", d->bytes >> 20);
+        console_set_color(JCOL_WHITE, JCOL_BG);
+        kprintf(" (%u B/sector)\n", d->sector_size);
+    }
+    nl();
+}
+
+static void cmd_install(int argc, char *argv[])
+{
+    (void)argc; (void)argv;
+    struct jaros_boot_info *bi = g_boot_info;
+
+    out_green("JAROS INSTALLER\n\n");
+
+    /* 1 - payload ---------------------------------------------------- */
+    if (!(bi->flags & JAROS_BOOT_F_BOOT_FILES) || bi->install_count < 2) {
+        out_red("install: boot images not held in memory by this boot\n");
+        out_gray("(the bootloader could not retain its own image - install\n"
+                 "is only available when booting the official ISO)\n");
+        return;
+    }
+
+    /* 2 - target disk ------------------------------------------------- */
+    int n = ata_probe();
+    if (n == 0) {
+        out_red("install: no ATA hard disks detected on this machine\n");
+        return;
+    }
+
+    out_gray("target disks:\n");
+    for (int i = 0; i < n; i++) {
+        struct ata_disk *d = ata_get(i);
+        if (!d)
+            continue;
+        kprintf("  [%d] %-24s %llu MiB\n", i, d->model, d->bytes >> 20);
+    }
+    nl();
+
+    /* choose disk 0 (the first hard disk) - interactive selection is
+     * planned; the installer currently writes the first ATA disk */
+    struct ata_disk *target = ata_get(0);
+    if (!target) {
+        out_red("install: first ATA disk not usable\n");
+        return;
+    }
+
+    kprintf("about to install JarOS %s on:\n\n", JAROS_VERSION_STRING);
+    out_amber("  ");
+    kprintf("%.24s (%llu MiB)\n\n", target->model, target->bytes >> 20);
+    out_red("WARNING: everything on this disk will be destroyed.\n");
+    console_write("A new MBR and a FAT16 boot volume will be written.\n\n");
+    out_gray("Continue? Type 'yes' to proceed: ");
+
+    /* confirmation read (blocking, same line editor rules) */
+    char answer[16];
+    int ai = 0;
+    for (;;) {
+        if (!kbd_available()) {
+            __asm__ volatile("hlt");
+            continue;
+        }
+        int k = kbd_getkey();
+        if (k == -127)
+            continue;
+        if (k == '\n')
+            break;
+        if (k == '\b') {
+            if (ai > 0) { ai--; console_putc('\b'); }
+            continue;
+        }
+        if (k >= ' ' && k < 127 && ai < (int)sizeof(answer) - 1) {
+            answer[ai++] = (char)k;
+            console_putc((char)k);
+        }
+    }
+    answer[ai] = 0;
+    console_write("\n\n");
+    if (answer[0] != 'y' && answer[0] != 'Y') {
+        out_gray("install cancelled - nothing was written.\n");
+        return;
+    }
+
+    /* 3 - layout ------------------------------------------------------ */
+    /* use a fixed comfortable boot partition: 64 MiB at sector 2048.
+     * The rest of the disk stays untouched. */
+    uint64_t part_start = 2048;
+    uint32_t part_sectors = (64u << 20) / 512;   /* 64 MiB */
+
+    if ((uint64_t)part_start + part_sectors > target->sectors) {
+        part_sectors = (uint32_t)(target->sectors - part_start);
+        if (part_sectors < 4096) {
+            out_red("install: target disk too small\n");
+            return;
+        }
+    }
+
+    out_green("Writing boot volume...\n");
+
+    /* 4 - the install payload ----------------------------------------- */
+    struct boot_file files[4];
+    int fc = 0;
+    for (uint32_t i = 0; i < bi->install_count && fc < 4; i++) {
+        struct jaros_install_file *f = &bi->install_files[i];
+        files[fc].depth = 0;
+        files[fc].name = f->name;
+        files[fc].data = (const uint8_t *)(uintptr_t)f->addr;
+        files[fc].size = f->size;
+        fc++;
+    }
+
+    int written = mkboot_write_volume(target, part_start, part_sectors,
+                                      files, fc);
+    if (written < 0) {
+        out_red("install: disk write failed - the volume may be partial.\n");
+        klog("[install] FATAL: mkboot_write_volume returned %d\n", written);
+        return;
+    }
+
+    /* 5 - done -------------------------------------------------------- */
+    out_green("Installation complete.\n\n");
+    klog("[install] Installation complete.\n");
+    kprintf("  bootloader : %.16s (%llu B)\n", "BOOTX64.EFI",
+            bi->install_files[0].size);
+    kprintf("  kernel     : %.16s (%llu B)\n", "KERNEL.ELF",
+            bi->install_files[1].size);
+    kprintf("  volume     : FAT16, %u MiB at LBA %llu\n",
+            part_sectors / 2048, part_start);
+    nl();
+    out_amber("JarOS now boots from this disk. Remove the ISO (or set the\n"
+               "hard disk first in the boot order) and power on.\n");
+    out_gray("Use 'reboot' to restart now.\n");
+    nl();
+}
+
+/* ---- power ------------------------------------------------------------ */
+
 static void cmd_reboot(int argc, char *argv[])
 {
     (void)argc; (void)argv;
@@ -332,6 +606,16 @@ static void cmd_reboot(int argc, char *argv[])
         ;   /* drain the console + serial */
     power_reboot();
     out_red("reboot failed - power the machine off manually\n");
+}
+
+static void cmd_hiss(int argc, char *argv[])
+{
+    (void)argc; (void)argv;
+    /* quiet power-off: no message, just silence */
+    console_cursor_show(0);
+    power_shutdown();
+    for (;;)
+        __asm__ volatile("hlt");
 }
 
 static void cmd_shutdown(int argc, char *argv[])
@@ -356,7 +640,7 @@ static const struct cmd_entry {
     cmd_fn fn;
     const char *help;
 } COMMAND_TABLE[] = {
-    { "help",     cmd_help,     "show this command list" },
+    { "help",     cmd_help,     "command reference" },
     { "clear",    cmd_clear,    "clear the terminal" },
     { "version",  cmd_version,  "show the JarOS version" },
     { "about",    cmd_about,    "about the JarOS project" },
@@ -368,7 +652,12 @@ static const struct cmd_entry {
     { "echo",     cmd_echo,     "print the given text" },
     { "date",     cmd_date,     "show RTC date/time" },
     { "history",  cmd_history,  "show the command history" },
+    { "diskinfo", cmd_diskinfo, "list detected ATA disks" },
+    { "install",  cmd_install,  "install JarOS to the hard disk" },
+    { "br",       cmd_br,       "bigger terminal font" },
+    { "sr",       cmd_sr,       "smaller terminal font" },
     { "reboot",   cmd_reboot,   "restart the machine" },
+    { "hiss",     cmd_hiss,     "power off (quiet)" },
     { "shutdown", cmd_shutdown, "power off the machine" },
 };
 

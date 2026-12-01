@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JarOS 0.2.0 - tools/mkfont.py
+JarOS 0.3.0 - tools/mkfont.py
 
 Generates kernel/console/font.c - a 8x16 monospace bitmap font covering
 ASCII 32..127, rendered from a system monospace TTF (DejaVu Sans Mono)
@@ -78,7 +78,7 @@ def main():
 
     lines = []
     lines.append("/*")
-    lines.append(" * JarOS 0.2.0 - 8x16 bitmap font (ASCII 32..127).")
+    lines.append(" * JarOS 0.3.0 - 8x16 bitmap font (ASCII 32..127).")
     lines.append(" * GENERATED FILE - regenerate with: python3 tools/mkfont.py")
     lines.append(" * Source font: %s (DejaVu font licence," % os.path.basename(font_path))
     lines.append(" * free redistribution).")

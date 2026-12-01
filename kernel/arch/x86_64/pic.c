@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Legacy 8259 PIC driver.
+ * JarOS 0.3.0 - Legacy 8259 PIC driver.
  *
  * Remapped to vectors 32..47 so IRQs do not collide with CPU exceptions.
  * Everything except the timer (IRQ0) and the keyboard (IRQ1) is masked.

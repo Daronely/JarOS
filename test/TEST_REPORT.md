@@ -1,10 +1,10 @@
-# JarOS 0.2.0 - QEMU/OVMF test report
+# JarOS 0.3.0 - QEMU/OVMF test report
 
-* date: 2026-12-01T13:52:40
+* date: 2026-12-01T15:36:17
 * environment: QEMU (pc machine) + OVMF UEFI firmware, x86-64, 512 MiB
 * serial log: `boot.log`
 
-**Result: PASS (31/31 checks passed)**
+**Result: PASS (44/44 checks passed)**
 
 | # | check | result | detail |
 |---|-------|--------|--------|
@@ -35,9 +35,22 @@
 | 25 | screenshot 06-cli-unknown-command.png (has screen content) | PASS |  |
 | 26 | shell: echo prints user text | PASS |  |
 | 27 | screenshot 07-cli-echo.png (has screen content) | PASS |  |
-| 28 | reboot command restarts the machine (second boot observed) | PASS |  |
-| 29 | second boot reaches the shell again | PASS |  |
-| 30 | screenshot 08-second-boot-shell.png (has screen content) | PASS |  |
-| 31 | shutdown command powers the machine off (qemu exited) | PASS | exit code 0 |
+| 28 | shell: diskinfo lists the ATA hard disk | PASS |  |
+| 29 | screenshot 07-cli-diskinfo.png (has screen content) | PASS |  |
+| 30 | installer: shows disk + asks for confirmation | PASS |  |
+| 31 | screenshot 08-install-confirm.png (has screen content) | PASS |  |
+| 32 | installer: MBR + FAT16 volume written to the hard disk | PASS |  |
+| 33 | installer: reports completion with file sizes | PASS |  |
+| 34 | screenshot 09-install-done.png (has screen content) | PASS |  |
+| 35 | reboot command restarts the machine (second boot observed) | PASS |  |
+| 36 | second boot reaches the shell again | PASS |  |
+| 37 | screenshot 10-second-boot-shell.png (has screen content) | PASS |  |
+| 38 | shutdown command powers the machine off (qemu exited) | PASS | exit code 0 |
+| 39 | cold boot from hard disk: firmware runs the installed bootloader (no ISO present) | PASS |  |
+| 40 | cold boot from hard disk: reaches the live shell | PASS |  |
+| 41 | screenshot 11-cold-boot-from-disk.png (has screen content) | PASS |  |
+| 42 | cold boot from hard disk: shell executes commands | PASS |  |
+| 43 | screenshot 12-disk-boot-sysinfo.png (has screen content) | PASS |  |
+| 44 | hiss command powers off from disk boot (qemu exited) | PASS | exit code 0 |
 
 Screenshots are in `test/screenshots/`. The serial log in `test/boot.log` contains the full bootloader and kernel trace (every line prefixed `[boot]`/`[kern]`/`[shell]`).

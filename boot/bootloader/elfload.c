@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Bootloader ELF64 kernel loading.
+ * JarOS 0.3.0 - Bootloader ELF64 kernel loading.
  *
  * The kernel is a static ELF64 executable (ET_EXEC, EM_X86_64) linked
  * at 2 MiB physical by kernel/kernel.ld. Segments are copied to their
@@ -219,6 +219,9 @@ void elf_fill_facts(struct kernel_image *k)
 
 EFI_STATUS elf_load(const struct kernel_image *k)
 {
+    /* NOTE: the file image buffer (k->file) is intentionally kept alive
+     * after loading - it is the install payload handed to the kernel
+     * (see boot.c: the kernel's `install` command writes it to disk). */
     const Elf64_Ehdr *eh = (const Elf64_Ehdr *)k->file;
     const Elf64_Phdr *ph = (const Elf64_Phdr *)(k->file + eh->e_phoff);
 
@@ -253,6 +256,9 @@ EFI_STATUS elf_load(const struct kernel_image *k)
 
 void elf_free(struct kernel_image *k)
 {
+    /* In 0.3.0 the file image is NOT freed: it doubles as the install
+     * payload (JAROS_FILE_KERNEL). Call this only if the boot aborts
+     * before hand-off. */
     if (k->file)
         gBS->FreePool(k->file);
     k->file = NULL;

@@ -1,10 +1,12 @@
-#include <stddef.h>
 /*
- * JarOS 0.2.0 - Kernel text console over the linear framebuffer.
+ * JarOS 0.3.0 - Kernel text console over the linear framebuffer.
  *
- * 8x16 cells from the embedded bitmap font, 24-bit colours composed
+ * 8x16 base glyph from the embedded bitmap font, rendered at an
+ * integer scale (1x, 2x, 3x) so the `br` / `sr` shell commands can
+ * make the terminal text bigger or smaller. 24-bit colours composed
  * through the framebuffer masks, amber-on-charcoal by default.
  */
+#include <stddef.h>
 #include "console.h"
 #include "font.h"
 #include "fb.h"
@@ -15,6 +17,29 @@
 static int con_ready = 0;
 static int cx, cy;
 static uint32_t fg = JCOL_AMBER, bg = JCOL_BG;
+
+/* font scale: 1 = 8x16 cells, 2 = 16x32 cells, 3 = 24x48 cells */
+static int scale = 1;
+
+int console_get_scale(void)
+{
+    return scale;
+}
+
+int console_set_scale(int s)
+{
+    if (s < 1 || s > 4)
+        return -1;
+    scale = s;
+    /* keep the cursor on a valid cell after a resize */
+    if (cx >= console_cols())
+        cx = console_cols() - 1;
+    if (cy >= console_rows())
+        cy = console_rows() - 1;
+    if (cx < 0) cx = 0;
+    if (cy < 0) cy = 0;
+    return 0;
+}
 
 static void draw_cell(int col, int row, char ch, uint32_t fgc, uint32_t bgc)
 {
@@ -27,13 +52,22 @@ static void draw_cell(int col, int row, char ch, uint32_t fgc, uint32_t bgc)
 
     uint8_t *base = fb_base_raw();
     int pitch = (int)fb_pitch_raw();
-    uint8_t *dst = base + (size_t)row * FONT_H * pitch + (size_t)col * FONT_W * 4;
+    int fw = FONT_W * scale;
+    int fh = FONT_H * scale;
+    uint8_t *dst = base + (size_t)row * fh * pitch + (size_t)col * fw * 4;
 
+    /* scale by pixel repetition: each source row covers `scale` output
+     * rows, each source column bit covers `scale` output columns */
     for (int y = 0; y < FONT_H; y++) {
-        uint32_t *line = (uint32_t *)(dst + (size_t)y * pitch);
         uint8_t bits = glyph[y];
-        for (int x = 0; x < FONT_W; x++)
-            line[x] = (bits & (0x80 >> x)) ? fpx : bpx;
+        for (int sy = 0; sy < scale; sy++) {
+            uint32_t *line = (uint32_t *)(dst + (size_t)(y * scale + sy) * pitch);
+            for (int x = 0; x < FONT_W; x++) {
+                uint32_t px = (bits & (0x80 >> x)) ? fpx : bpx;
+                for (int sx = 0; sx < scale; sx++)
+                    line[x * scale + sx] = px;
+            }
+        }
     }
 }
 
@@ -41,10 +75,10 @@ static void scroll_if_needed(void)
 {
     if (cy < console_rows())
         return;
-    fb_scroll_up(FONT_H);
+    fb_scroll_up(FONT_H * scale);
     cy = console_rows() - 1;
     /* blank the freed line */
-    fb_rect(0, cy * FONT_H, (int)fb_width(), FONT_H, bg);
+    fb_rect(0, cy * FONT_H * scale, (int)fb_width(), FONT_H * scale, bg);
 }
 
 int console_init(struct jaros_boot_info *bi)
@@ -260,21 +294,22 @@ void console_cursor_show(int on)
     int col = cx, row = cy;
     if (col >= console_cols() || row >= console_rows())
         return;
+    int fw = FONT_W * scale;
+    int fh = FONT_H * scale;
     if (on)
-        fb_rect(col * FONT_W, row * FONT_H + FONT_H / 2, FONT_W, FONT_H / 2,
-                fg);
+        fb_rect(col * fw, row * fh + fh / 2, fw, fh / 2, fg);
     else
-        fb_rect(col * FONT_W, row * FONT_H, FONT_W, FONT_H, bg);
+        fb_rect(col * fw, row * fh, fw, fh, bg);
 }
 
 int console_cols(void)
 {
-    return (int)(fb_width() / FONT_W);
+    return (int)(fb_width() / (FONT_W * scale));
 }
 
 int console_rows(void)
 {
-    return (int)(fb_height() / FONT_H);
+    return (int)(fb_height() / (FONT_H * scale));
 }
 
 /* ---- panic ---------------------------------------------------------- */

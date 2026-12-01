@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Bootloader global UEFI context.
+ * JarOS 0.3.0 - Bootloader global UEFI context.
  */
 #ifndef JAROS_BL_CONTEXT_H
 #define JAROS_BL_CONTEXT_H

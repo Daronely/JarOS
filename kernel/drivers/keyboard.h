@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - PS/2 keyboard driver.
+ * JarOS 0.3.0 - PS/2 keyboard driver.
  */
 #ifndef JAROS_KEYBOARD_H
 #define JAROS_KEYBOARD_H

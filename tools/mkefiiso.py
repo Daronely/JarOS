@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JarOS 0.2.0 - tools/mkefiiso.py
+JarOS 0.3.0 - tools/mkefiiso.py
 
 Builds the bootable UEFI ISO. This is the part most home-rolled OS
 projects get wrong (symptom: VMware prints
@@ -20,7 +20,7 @@ The FAT image is referenced twice (El Torito boot image + plain file);
 that is exactly how Debian/Fedora UEFI ISOs are laid out.
 
 Usage:
-  python3 tools/mkefiiso.py --output JarOS-0.2.0-x86_64.iso \\
+  python3 tools/mkefiiso.py --output JarOS-0.3.0-x86_64.iso \\
       --bootloader build/boot/BOOTX64.EFI --kernel build/kernel/kernel.elf
 
 Requires: mkfs.vfat (dosfstools), mtools (mcopy), xorriso.
@@ -34,7 +34,7 @@ import sys
 import tempfile
 
 FAT_SIZE_MB = 4
-VOLID = "JAROS_LIVE_020"
+VOLID = "JAROS_LIVE_030"
 
 
 def need_tool(name, hint):
@@ -130,7 +130,7 @@ def main():
     shutil.copy2(args.kernel, os.path.join(tree, "EFI", "BOOT", "KERNEL.ELF"))
     shutil.copy2(fat, os.path.join(tree, "jaros", "efi.img"))
     with open(os.path.join(tree, "jaros", "VERSION.txt"), "w") as f:
-        f.write("JarOS 0.2.0 'Live Ember' - live x86_64 UEFI environment\n")
+        f.write("JarOS 0.3.0 'Live Ember' - live x86_64 UEFI environment + installer\n")
 
     # 3 - El Torito: UEFI platform id 0xEF entry, no emulation, plus the
     #     plain files on the ISO9660 volume

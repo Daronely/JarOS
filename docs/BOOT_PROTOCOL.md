@@ -1,4 +1,4 @@
-# JarOS 0.2.0 — Boot protocol
+# JarOS 0.3.0 — Boot protocol
 
 The contract between the JarOS bootloader (`boot/`) and the JarOS kernel
 (`kernel/`), defined once in [`include/jaros/boot_protocol.h`](../include/jaros/boot_protocol.h)
@@ -77,3 +77,23 @@ order does not leak into kernel code. Colours are specified everywhere as
    memory, GOP, kernel image)
 4. `ExitBootServices` returns `EFI_SUCCESS` (up to 3 attempts with fresh map
    keys)
+
+
+## v1.1 (0.3.0) — install payload
+
+The structure gained `install_count` + `install_files[4]` at the end:
+
+| Field | Meaning |
+|---|---|
+| `install_count` | number of valid slots (2 when booting the official ISO) |
+| `install_files[i].addr` | physical address of a retained file image |
+| `install_files[i].size` | size in bytes |
+| `install_files[i].kind` | `JAROS_FILE_BOOTLOADER` / `JAROS_FILE_KERNEL` |
+| `install_files[i].name` | on-disk name, e.g. `"BOOTX64.EFI"` |
+
+The bootloader reads its own image (`EFI/BOOT/BOOTX64.EFI`) back from the
+boot filesystem and keeps both images alive in `EfiLoaderData` memory. The
+kernel's `install` command uses them to write a complete boot volume onto a
+bare hard disk — with no UEFI service calls at all. `JAROS_BOOT_F_BOOT_FILES`
+in `flags` says the payload is present; without it, `install` reports that
+the payload is unavailable instead of failing silently.

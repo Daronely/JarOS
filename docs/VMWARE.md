@@ -1,4 +1,4 @@
-# JarOS 0.2.0 — Running in VMware Workstation Pro
+# JarOS 0.3.0 — Running in VMware Workstation Pro
 
 ## Create the VM
 
@@ -11,9 +11,9 @@
    - after creating the VM: **VM Settings → Options tab → Advanced →
      Firmware type: UEFI** (do **not** enable Secure Boot — JarOS does not
      sign its binaries, and UEFI would refuse to launch them)
-4. Remove the hard disk (JarOS is live-only):
+4. Keep (or add) a hard disk — this is the target of the `install` command:
    **VM Settings → Hard Disk → Remove**
-5. **CD/DVD**: *Use ISO image file* → JarOS-0.2.0-x86_64.iso, and enable
+5. **CD/DVD**: *Use ISO image file* → JarOS-0.3.0-x86_64.iso, and enable
    *Connect at power on*.
 6. Power on.
 
@@ -41,12 +41,12 @@ JarOS writes a machine-readable log to COM1 (115200 8N1) — the same log
 the automated QEMU test asserts against:
 
 ```
-JAROS BOOTLOADER 0.2.0 (UEFI x86-64)
+JAROS BOOTLOADER 0.3.0 (UEFI x86-64)
 [boot] memory map: 108 entries, 475 MiB total, 464 MiB usable
 [boot] graphics: 1024x768 32 bpp, fb=0x80000000, pitch=4096, BGRx32
 [boot] kernel ELF: ET_EXEC x86_64, 3 PT_LOAD, entry 0x200000
 [boot] ExitBootServices: OK
-JAROS KERNEL 0.2.0 (x86-64, bare metal)
+JAROS KERNEL 0.3.0 (x86-64, bare metal)
 [kern] console: 1024x768 linear framebuffer, 128 cols x 48 rows
 [shell] ready - interactive prompt is up
 ```

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.2.0 - Bootloader hardware detection.
+ * JarOS 0.3.0 - Bootloader hardware detection.
  *
  * Every value below is read from the actual firmware/hardware:
  *   - EFI revision and vendor from the EFI System Table
