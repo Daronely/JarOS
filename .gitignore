@@ -9,3 +9,4 @@ isoroot/
 *.swp
 *~
 .DS_Store
+test/harddisk.img
