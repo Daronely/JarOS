@@ -276,9 +276,10 @@ uflush:
     mov eax, cr0
     and eax, 0xFFFFFFFE             ; back to real mode
     mov cr0, eax
-    push word 0                     ; CS = 0 (real-mode vector)
-    push word ureal
-    retf
+    ; NOTE: this section is BITS 32 - a plain `retf` here would pop a
+    ; 32-bit EIP and a 32-bit CS (8 stack bytes we never pushed). The
+    ; far jump form ptr16:32 sets CS=0 and EIP=ureal in one shot.
+    jmp 0x0000:ureal
 BITS 16
 ureal:
     sti
@@ -615,6 +616,8 @@ cpuid_fill:
 rsp_lba     dd 0
 dst_seg     dw 0
 dst_delta   dd 0
+rlba_count  dd 0                    ; remaining sectors (memory state:
+rlba_tmp    dd 0                    ; int 13h clobbers CX and friends)
 dap:        db 0x10, 0
             dw 0, 0, 0              ; count / offset / segment (patched)
             dq 0                    ; LBA (patched)
@@ -625,16 +628,18 @@ read_lba:
     push ebx
     push edx
     push es
+    mov [rlba_count], ecx
     cmp dword [CTX_LIN + CTX_mode_floppy], 0
     jne .floppy
 
     ; ---------------- disk mode (extended reads) ------------------------
 .disk:
-    mov eax, ecx
+    mov eax, [rlba_count]
     cmp eax, 32
     jbe .dcount
     mov eax, 32
 .dcount:
+    mov [rlba_tmp], eax
     mov [dap+2], ax                 ; sector count
     ; destination seg:off = dst_seg + dst_delta/16 (delta is 512-aligned)
     mov eax, [dst_delta]
@@ -657,13 +662,18 @@ read_lba:
     add [rsp_lba], eax              ; advance by what really transferred
     shl eax, 9                      ; bytes = sectors * 512
     add [dst_delta], eax
-    sub ecx, 32
+    mov eax, [rlba_count]
+    sub eax, [rlba_tmp]
+    mov [rlba_count], eax
+    test eax, eax
     jg .disk
     jmp .ok
 
     ; ---------------- floppy mode (CHS reads) ----------------------------
 .floppy:
 .floop:
+    cmp dword [rlba_count], 0
+    je .ok
     ; current destination segment = dst_seg + dst_delta / 16
     mov ebx, [dst_delta]
     shr ebx, 4
@@ -710,8 +720,7 @@ read_lba:
 .fadv:
     add dword [dst_delta], 512
     inc dword [rsp_lba]
-    dec ecx
-    jz .ok
+    dec dword [rlba_count]
     jmp .floop
 .ok:
     pop es
@@ -857,6 +866,7 @@ scan_name_ptr dd 0
 ; FAT16 volume reader
 ; ===========================================================================
 e820_count   dw 0
+e820_ebx     dd 0
 vbs_spc      dd 0
 vbs_reserved dd 0
 vbs_fats     dd 0

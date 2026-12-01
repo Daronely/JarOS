@@ -36,10 +36,10 @@ start:
     mov si, msg_loading
     call puts
 
-    mov bx, 0x9000              ; ES:BX destination (ES=0)
-    mov cx, 1                   ; current LBA (0-based)
+    mov word [dst], 0x9000      ; destination byte pointer (memory, not a
+    mov word [lba_cur], 1       ; register: int 13h clobbers BX/ES/CX!)
 .read_loop:
-    mov ax, cx                  ; LBA -> CHS: C=LBA/(SPT*H), H=(LBA/SPT)%H, S=LBA%SPT+1
+    mov ax, [lba_cur]           ; LBA -> CHS: C=LBA/(SPT*H), H=(LBA/SPT)%H, S=LBA%SPT+1
     xor dx, dx
     mov di, SPT*HEADS
     div di                      ; AX=C, DX=rem
@@ -66,21 +66,20 @@ start:
     jb .cyl_ok
     mov ch, 0xFF
 .cyl_ok:
+    xor ax, ax                  ; int 13h may clobber ES as well - the
+    mov es, ax                  ; destination always lives below 64 KiB
+    mov bx, [dst]
     mov dl, [boot_drive]
     mov al, 1                   ; read 1 sector per iteration
     mov ah, 0x02
     int 0x13
-    xor ax, ax                  ; int 13h may clobber DS - restore
-    mov ds, ax
+    xor ax, ax                  ; ... and DS and CX - restore everything
+    mov ds, ax                  ; from memory, never from registers
     jc .read_fail
-    add bx, 512                 ; next destination byte
-    jnz .no_wrap
-    mov ax, es
-    add ax, 0x1000              ; 64 KiB boundary crossed
-    mov es, ax
-.no_wrap:
-    inc cx
-    cmp cx, STAGE2_SECT+1
+    add word [dst], 512         ; next destination byte (20 sectors fit
+                                ; in one 64 KiB segment - no wrap case)
+    inc word [lba_cur]
+    cmp word [lba_cur], STAGE2_SECT+1
     jb .read_loop
 
     ; ---- jump to stage 2 ------------------------------------------------
@@ -139,6 +138,8 @@ msg_fail    db "[bios] stage1: FATAL - cannot read stage2", 13, 10, 0
 
 retries    db 3
 boot_drive db 0
+dst        dw 0
+lba_cur    dw 0
 
 ; build-time patched constants (mkefiiso.py looks for these markers)
 align 2
