@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Kernel C entry.
+ * JarOS 0.4.0 - Kernel C entry.
  *
  * Boot order (documented in docs/ARCHITECTURE.md):
  *   1. validate the boot protocol (magic + version)

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - MBR + FAT16 volume builder (the disk side of `install`).
+ * JarOS 0.4.0 - MBR + FAT16 volume builder (the disk side of `install`).
  */
 #include "mkboot.h"
 #include "ata.h"
@@ -46,10 +46,18 @@ static void lba_to_chs(uint32_t lba, uint8_t *chs)
 }
 
 void mkboot_mbr(uint8_t *mbr, uint64_t part_start_lba,
-                uint64_t part_sectors, uint32_t disk_sectors)
+                uint64_t part_sectors, uint32_t disk_sectors,
+                const uint8_t *boot_code)
 {
     for (int i = 0; i < 512; i++)
         mbr[i] = 0;
+
+    /* the BIOS boot code (MBRCODE.BIN payload) - stage1d reads stage 2
+     * from the reserved sectors of this partition */
+    if (boot_code) {
+        for (int i = 0; i < 446; i++)
+            mbr[i] = boot_code[i];
+    }
 
     /* partition entry 0: active, FAT16 (B) with LBA extents */
     uint8_t *e = mbr + 446;
@@ -128,7 +136,7 @@ int mkboot_fat16_layout(uint64_t part_sectors,
         fat_sz = new_fat_sz;
     }
 
-    *reserved = 1;
+    *reserved = MKBOOT_RESERVED_SECTORS;
     *fat_count = fc;
     *fat_sectors = fat_sz;
     *root_entries = root_dir_sectors * 16;   /* 512 entries */
@@ -263,7 +271,8 @@ static int write_sectors_wait(struct ata_disk *d, uint64_t lba,
 
 int mkboot_write_volume(struct ata_disk *d, uint64_t part_start_lba,
                         uint32_t part_sectors,
-                        const struct boot_file *files, int file_count)
+                        const struct boot_file *files, int file_count,
+                        const uint8_t *mbr_code)
 {
     uint32_t reserved, fc, fat_sz, root_entries, spc, clusters, data_sect;
     uint64_t data_start;
@@ -290,6 +299,27 @@ int mkboot_write_volume(struct ata_disk *d, uint64_t part_start_lba,
 
     mkboot_fat16_bootsec(vol, part_sectors, reserved, fc, fat_sz,
                          root_entries, spc, 0);
+
+    /* -------- BIOS stage 2 into the reserved sectors (1..) ----------- */
+    for (int f = 0; f < file_count; f++) {
+        if (files[f].size > (MKBOOT_RESERVED_SECTORS - 1) * 512ULL)
+            continue;
+        int is_stage2 = 0;
+        const char *nm = files[f].name;
+        if (nm[0] == 'S' && nm[1] == 'T' && nm[2] == 'A' && nm[3] == 'G' &&
+            nm[4] == 'E' && nm[5] == '2')
+            is_stage2 = 1;
+        if (!is_stage2)
+            continue;
+        const uint8_t *src = files[f].data;
+        uint64_t n = files[f].size;
+        for (uint64_t i = 0; i < n; i++)
+            vol[512 + i] = src[i];
+        klog("[install] stage2 written into the reserved sectors "
+             "(%llu B, %llu sectors)\n", n,
+             (n + 511) / 512);
+        break;
+    }
 
     /* -------- FAT chains -------------------------------------------- */
     /* cluster allocation cursor: next free cluster (2 = first data) */
@@ -385,7 +415,7 @@ int mkboot_write_volume(struct ata_disk *d, uint64_t part_start_lba,
     /* -------- write the MBR ------------------------------------------- */
     uint8_t mbr[512];
     mkboot_mbr(mbr, part_start_lba, part_sectors,
-               (uint32_t)(d->sectors & 0xFFFFFFFF));
+               (uint32_t)(d->sectors & 0xFFFFFFFF), mbr_code);
     if (write_sectors_wait(d, 0, mbr, 1))
         OK = -2;
 

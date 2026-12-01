@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - ATA/ATAPI disk driver (PIO mode).
+ * JarOS 0.4.0 - ATA/ATAPI disk driver (PIO mode).
  */
 #include "ata.h"
 #include "serial.h"

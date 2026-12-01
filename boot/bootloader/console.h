@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Bootloader console / UI.
+ * JarOS 0.4.0 - Bootloader console / UI.
  *
  * Amber-on-black engineering UI drawn through the UEFI text protocol.
  * Every element reflects real state - a step line is only shown as

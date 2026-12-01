@@ -28,14 +28,14 @@ jobs:
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
-          name: JarOS-0.3.0-x86_64-ISO
-          path: JarOS-0.3.0-x86_64.iso
+          name: JarOS-0.4.0-x86_64-ISO
+          path: JarOS-0.4.0-x86_64.iso
           if-no-files-found: error
 
       - name: Upload bootloader + kernel binaries
         uses: actions/upload-artifact@v4
         with:
-          name: JarOS-0.3.0-binaries
+          name: JarOS-0.4.0-binaries
           path: |
             build/boot/BOOTX64.EFI
             build/kernel/kernel.elf

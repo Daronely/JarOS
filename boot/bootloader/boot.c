@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Bootloader to kernel hand-off.
+ * JarOS 0.4.0 - Bootloader to kernel hand-off.
  *
  * This is the moment the firmware stops existing as a service provider:
  *   1. a private kernel stack is allocated (EFI_LOADER_DATA, stays mapped)

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - MBR + FAT16 volume builder (the disk side of `install`).
+ * JarOS 0.4.0 - MBR + FAT16 volume builder (the disk side of `install`).
  *
  * `install` asks this module to turn a raw hard disk into a JarOS boot
  * volume:
@@ -29,10 +29,18 @@ struct boot_file {
     uint64_t   size;
 };
 
+/* The reserved-area layout every JarOS boot volume shares (the ISO's
+ * efi.img, the El Torito floppy image and every installed disk):
+ * sector 0 = boot sector, sectors 1..20 = STAGE2.BIN (the BIOS loader).
+ * The BIOS MBR code and stage 2 both rely on this exact layout. */
+#define MKBOOT_RESERVED_SECTORS 21
+
 /* Fill an MBR at mbr (512 bytes) with one active FAT16 partition.
- * part_start/part_sectors describe the partition placement. */
+ * boot_code = 446 bytes of BIOS boot code (MBRCODE.BIN payload) or NULL
+ * for a data-only MBR (UEFI-only install). */
 void mkboot_mbr(uint8_t *mbr, uint64_t part_start_lba,
-                uint64_t part_sectors, uint32_t disk_sectors);
+                uint64_t part_sectors, uint32_t disk_sectors,
+                const uint8_t *boot_code);
 
 /* Compute FAT16 layout parameters for a partition of part_sectors
  * (512-byte) sectors. Returns 0 on success. */
@@ -48,11 +56,13 @@ void mkboot_fat16_bootsec(uint8_t *bs, uint32_t part_sectors,
                           uint32_t fat_sectors, uint32_t root_entries,
                           uint32_t cluster_sect, uint32_t disk_sectors);
 
-/* Write the whole FAT16 volume (boot sector, FATs, root dir, files) to
- * the disk starting at part_start_lba using the ATA driver. Returns the
- * number of files written, or a negative error. */
+/* Write the whole FAT16 volume (boot sector, STAGE2.BIN into the
+ * reserved sectors, FATs, root dir, files) to the disk starting at
+ * part_start_lba. mbr_code = MBRCODE.BIN payload (446 bytes) or NULL.
+ * Returns the number of files written, or a negative error. */
 int mkboot_write_volume(struct ata_disk *d, uint64_t part_start_lba,
                         uint32_t part_sectors,
-                        const struct boot_file *files, int file_count);
+                        const struct boot_file *files, int file_count,
+                        const uint8_t *mbr_code);
 
 #endif /* JAROS_MKBOOT_H */

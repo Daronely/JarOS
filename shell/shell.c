@@ -1,6 +1,6 @@
 #include <stddef.h>
 /*
- * JarOS 0.3.0 - Interactive live shell.
+ * JarOS 0.4.0 - Interactive live shell.
  *
  * Line editor with backspace, blinking cursor and history navigation
  * (arrow up/down); everything is real keyboard input decoded by the
@@ -26,23 +26,65 @@ extern struct command_history *shell_hist_ptr;
 static struct command_history *hist;
 static int hist_nav;    /* history position while navigating */
 
+/* banner card drawn with the embedded box-drawing glyphs (bytes 128+).
+ * Fixed 44-column card: fits 64-col terminals (largest font) and up. */
+#define CARD_W 44
+
+static void banner_hline(char l, char m, char r)
+{
+    char buf[CARD_W + 1];
+    buf[0] = l;
+    for (int i = 1; i < CARD_W - 1; i++)
+        buf[i] = m;
+    buf[CARD_W - 1] = r;
+    buf[CARD_W] = 0;
+    console_write(buf);
+    console_write("\n");
+}
+
+static void banner_row(const char *text, uint32_t color)
+{
+    console_write_len("\x80", 1);            /* │ left border  */
+    console_set_color(color, JCOL_BG);
+    kprintf(" %-42s ", text);
+    console_set_color(JCOL_AMBER, JCOL_BG);
+    console_write_len("\x80", 1);            /* │ right border */
+    console_set_color(JCOL_WHITE, JCOL_BG);
+    console_write("\n");
+}
+
 static void banner(void)
 {
     console_clear();
-    console_write("\n\n\n\n");
+    console_write("\n\n\n");
+
     console_set_color(JCOL_AMBER, JCOL_BG);
-    /* banner box, centred manually for the usual 80-col + widths */
-    console_write_len("               J A R O S   L I V E   S Y S T E M", 49);
-    console_write("\n\n");
+    banner_hline('\x82', '\x80', '\x83');    /* ┌ ─ ┐ */
+    banner_row("J A R O S   L I V E   S Y S T E M", JCOL_AMBER);
+    banner_row("independent x86-64 operating system", JCOL_GRAY);
+    {
+        char mid[80];
+        int n = 0;
+        const char *v = JAROS_VERSION_STRING;
+        const char *c = JAROS_CODENAME;
+        for (const char *p = "version "; *p; p++) mid[n++] = *p;
+        for (const char *p = v; *p; p++) mid[n++] = *p;
+        mid[n++] = ' '; mid[n++] = ' ';
+        mid[n++] = '"'; mid[n++] = '"';
+        for (const char *p = c; *p; p++) mid[n++] = *p;
+        mid[n++] = '"';
+        mid[n] = 0;
+        banner_row(mid, JCOL_WHITE);
+    }
+    banner_hline('\x84', '\x80', '\x85');    /* └ ─ ┘ */
+
+    console_write("\n");
     console_set_color(JCOL_GRAY, JCOL_BG);
-    console_write("Welcome to JarOS.\n\n");
+    console_write("Welcome to JarOS - a small, professional OS you fully control.\n\n");
+    console_write("  'help'       command reference\n");
+    console_write("  'install'    put JarOS on this machine's hard disk\n");
+    console_write("  'br' / 'sr'  bigger / smaller terminal font\n\n");
     console_set_color(JCOL_WHITE, JCOL_BG);
-    kprintf("Version: %s \"Live Ember\"\n", JAROS_VERSION_STRING);
-    console_write("Architecture: x86_64\n");
-    console_write("Mode: Live Environment\n\n");
-    console_set_color(JCOL_GRAY, JCOL_BG);
-    console_write("Type 'help' to see available commands.\n");
-    console_write("The shell is fully interactive - your keyboard, real commands.\n\n");
 }
 
 void shell_print_prompt(void)

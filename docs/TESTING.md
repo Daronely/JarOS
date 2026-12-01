@@ -1,4 +1,4 @@
-# JarOS 0.3.0 — Testing
+# JarOS 0.4.0 — Testing
 
 Two layers, both automated, both honest: nothing is reported as passed
 that did not actually run.
@@ -60,7 +60,7 @@ make test    # needs qemu-system-x86_64 + ovmf
 Sample output:
 
 ```
-== JarOS 0.3.0 system test ==
+== JarOS 0.4.0 system test ==
   [OK]  UEFI boot: OVMF loaded JarOS bootloader from El Torito FAT
   [OK]  ExitBootServices succeeded
   [OK]  kernel reached the interactive live shell

@@ -1,4 +1,4 @@
-# JarOS 0.3.0 — Build
+# JarOS 0.4.0 — Build
 
 ## Toolchain
 
@@ -20,7 +20,7 @@ sudo apt install clang lld gcc nasm mtools dosfstools xorriso \
 ## Targets
 
 ```bash
-make iso     # -> JarOS-0.3.0-x86_64.iso
+make iso     # -> JarOS-0.4.0-x86_64.iso
 make check   # structural validation of the ISO
 make test    # full QEMU/OVMF boot test (boots, drives the shell, reboots, shuts down)
 make font    # regenerate the embedded font
@@ -49,7 +49,7 @@ CD/DVD needs **all** of:
 `tools/mkefiiso.py` builds exactly that:
 
 ```
-JarOS-0.3.0-x86_64.iso
+JarOS-0.4.0-x86_64.iso
   ├─ El Torito catalog: validation entry (platform 0xEF)
   │                      + UEFI boot entry -> LBA of jaros/efi.img
   ├─ /EFI/BOOT/BOOTX64.EFI     (visible on ISO9660, for firmware that scans)

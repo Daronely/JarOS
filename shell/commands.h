@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Shell command table.
+ * JarOS 0.4.0 - Shell command table.
  */
 #ifndef JAROS_COMMANDS_H
 #define JAROS_COMMANDS_H

@@ -13,7 +13,7 @@
 بوت‌لودر اختصاصی UEFI · کرنل Bare-Metal · شل تعاملی زنده
 
 [![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-0.3.0%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
+[![Version](https://img.shields.io/badge/version-0.4.0%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
 
 [English](README.md) | فارسی
 
@@ -91,7 +91,7 @@ ExitBootServices
 ```bash
 sudo apt install clang lld gcc nasm mtools dosfstools xorriso \
                  python3-pil qemu-system-x86 ovmf
-make iso      # ساخت JarOS-0.3.0-x86_64.iso
+make iso      # ساخت JarOS-0.4.0-x86_64.iso
 make check    # اعتبارسنجی ساختار ایزو
 make test     # تست کامل بوت و شل با QEMU/OVMF
 ```

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - ATA/ATAPI disk driver (PIO mode, primary + secondary
+ * JarOS 0.4.0 - ATA/ATAPI disk driver (PIO mode, primary + secondary
  * channels, up to 4 disks).
  *
  * Used by the `install` command to stamp a bootable hard disk. PIO is

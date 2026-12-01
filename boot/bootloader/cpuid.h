@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Bootloader CPU detection via CPUID.
+ * JarOS 0.4.0 - Bootloader CPU detection via CPUID.
  */
 #ifndef JAROS_BL_CPUID_H
 #define JAROS_BL_CPUID_H

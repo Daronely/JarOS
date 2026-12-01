@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Kernel CPU identification.
+ * JarOS 0.4.0 - Kernel CPU identification.
  */
 #ifndef JAROS_ARCH_CPUID_H
 #define JAROS_ARCH_CPUID_H

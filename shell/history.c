@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Shell command history (in-memory ring).
+ * JarOS 0.4.0 - Shell command history (in-memory ring).
  *
  * The ring buffer is allocated from the kernel heap, so the feature is a
  * real consumer of the JarOS memory manager. Live mode is volatile by

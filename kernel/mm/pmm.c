@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Kernel physical memory manager.
+ * JarOS 0.4.0 - Kernel physical memory manager.
  *
  * The UEFI memory map (snapshot taken right before ExitBootServices) is
  * parsed to find usable RAM. The largest free region above the kernel

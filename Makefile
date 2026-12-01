@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# JarOS 0.3.0 - build system
+# JarOS 0.4.0 - build system
 #
 # The UEFI bootloader is a native PE32+ EFI application (built with a
 # Microsoft-ABI toolchain - clang/lld-link by default, mingw-w64 works too)
@@ -59,7 +59,10 @@ KERN_OBJ   := $(patsubst %.c,$(BUILD)/kernel/%.o,$(KERN_C_SRC))
 KERN_ASM   := kernel/arch/x86_64/entry.asm kernel/arch/x86_64/isr.asm
 KERN_AOBJ  := $(patsubst %.asm,$(BUILD)/kernel/%.o,$(KERN_ASM))
 
-.PHONY: all iso check test font clean dirs
+.PHONY: all iso bios check test font clean dirs
+
+dirs:
+	@mkdir -p $(BUILD)/bios $(BUILD)/boot $(BUILD)/kernel
 
 all: iso
 
@@ -82,14 +85,50 @@ $(BUILD)/boot/%.obj: boot/bootloader/%.c boot/efi.h include/jaros/*.h
 $(BUILD)/boot/BOOTX64.EFI: $(BOOT_OBJ)
 	$(LD_BOOT) $(BOOT_LDFLAGS) /out:$@ $^
 
+# ---- BIOS boot path (16-bit real mode + long mode) ----------------------
+# stage2: hand-written asm (entry, BIOS collectors) + C finisher, linked
+# flat at 0x9000 and written into the reserved sectors of the boot volume.
+BIOS2_OBJ := $(BUILD)/bios/stage2.o $(BUILD)/bios/stage2_main.o
+
+$(BUILD)/bios/stage2.o: boot/bios/stage2.asm | dirs
+	@mkdir -p $(dir $@)
+	$(AS) -f elf64 -o $@ $<
+
+$(BUILD)/bios/stage2_main.o: boot/bios/stage2_main.c boot/bios/bios_ctx.h \
+                             include/jaros/*.h | dirs
+	@mkdir -p $(dir $@)
+	$(CC_KERN) $(KERN_CFLAGS) -I boot/bios -I include -c $< -o $@
+
+$(BUILD)/bios/stage2.bin: $(BIOS2_OBJ) boot/bios/stage2.ld | dirs
+	@mkdir -p $(dir $@)
+	$(LD_KERN) -T boot/bios/stage2.ld -o $(BUILD)/bios/stage2.elf \
+	    $(BIOS2_OBJ) -nostdlib -z noexecstack --build-id=none
+	objcopy -O binary $(BUILD)/bios/stage2.elf $@
+
+$(BUILD)/bios/stage1f.bin: boot/bios/stage1f.asm | dirs
+	@mkdir -p $(dir $@)
+	$(AS) -f bin -o $@ $<
+
+$(BUILD)/bios/stage1d.bin: boot/bios/stage1d.asm | dirs
+	@mkdir -p $(dir $@)
+	$(AS) -f bin -o $@ $<
+
+bios: $(BUILD)/bios/stage2.bin $(BUILD)/bios/stage1f.bin \
+      $(BUILD)/bios/stage1d.bin
+	@echo "== built BIOS boot stages =="
+
 # the font is committed, but can be regenerated (requires Pillow)
 font:
 	python3 tools/mkfont.py
 
-$(ISO): $(BUILD)/boot/BOOTX64.EFI $(BUILD)/kernel/kernel.elf
+$(ISO): $(BUILD)/boot/BOOTX64.EFI $(BUILD)/kernel/kernel.elf \
+        $(BUILD)/bios/stage2.bin $(BUILD)/bios/stage1f.bin \
+        $(BUILD)/bios/stage1d.bin
 	python3 tools/mkefiiso.py --output $@ \
 	    --bootloader $(BUILD)/boot/BOOTX64.EFI \
-	    --kernel $(BUILD)/kernel/kernel.elf
+	    --kernel $(BUILD)/kernel/kernel.elf \
+	    --stage2 $(BUILD)/bios/stage2.bin \
+	    --mbr $(BUILD)/bios/stage1d.bin
 
 iso: $(ISO)
 	@echo "== built $(ISO) =="

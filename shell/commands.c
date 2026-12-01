@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - JarOS live shell commands.
+ * JarOS 0.4.0 - JarOS live shell commands.
  *
  * Every command is real: hardware facts come from the boot protocol /
  * CPUID / UEFI memory map / RTC / ATA, the uptime comes from the PIT
@@ -414,30 +414,41 @@ static void cmd_history(int argc, char *argv[])
 
 /* ---- terminal zoom (br / sr) ---------------------------------------- */
 
+/* five font sizes, ~25% apart: 8x16, 10x20, 12x24, 14x28, 16x32 */
+
+static void zoom_report(int prev_size)
+{
+    int size = console_get_scale();
+    console_clear();
+    out_green("terminal font: ");
+    kprintf("%dx%d", console_cell_w(), console_cell_h());
+    console_set_color(JCOL_GRAY, JCOL_BG);
+    kprintf("  (size %d of 5, was %dx%d)", size + 1,
+            jaros_font_specs[prev_size].w, jaros_font_specs[prev_size].h);
+    console_set_color(JCOL_WHITE, JCOL_BG);
+    nl();
+    out_gray("br = bigger, sr = smaller\n");
+    nl();
+}
+
 static void cmd_br(int argc, char *argv[])
 {
     (void)argc; (void)argv;
     int s = console_get_scale();
-    if (console_set_scale(s + 1) == 0) {
-        out_green("terminal font: ");
-        kprintf("%dx%d cells (scale %d)\n", (FONT_W * console_get_scale()), (FONT_H * console_get_scale()),
-                console_get_scale());
-    } else {
+    if (console_set_scale(s + 1) == 0)
+        zoom_report(s);
+    else
         out_red("br: already at maximum size\n");
-    }
 }
 
 static void cmd_sr(int argc, char *argv[])
 {
     (void)argc; (void)argv;
     int s = console_get_scale();
-    if (console_set_scale(s - 1) == 0) {
-        out_green("terminal font: ");
-        kprintf("%dx%d cells (scale %d)\n", (FONT_W * console_get_scale()), (FONT_H * console_get_scale()),
-                console_get_scale());
-    } else {
+    if (console_set_scale(s - 1) == 0)
+        zoom_report(s);
+    else
         out_red("sr: already at minimum size\n");
-    }
 }
 
 /* ---- disk + install -------------------------------------------------- */
@@ -563,17 +574,20 @@ static void cmd_install(int argc, char *argv[])
     /* 4 - the install payload ----------------------------------------- */
     struct boot_file files[4];
     int fc = 0;
+    const uint8_t *mbrcode = NULL;
     for (uint32_t i = 0; i < bi->install_count && fc < 4; i++) {
         struct jaros_install_file *f = &bi->install_files[i];
         files[fc].depth = 0;
         files[fc].name = f->name;
         files[fc].data = (const uint8_t *)(uintptr_t)f->addr;
         files[fc].size = f->size;
+        if (f->kind == JAROS_FILE_BIOS_MBR)
+            mbrcode = (const uint8_t *)(uintptr_t)f->addr;
         fc++;
     }
 
     int written = mkboot_write_volume(target, part_start, part_sectors,
-                                      files, fc);
+                                      files, fc, mbrcode);
     if (written < 0) {
         out_red("install: disk write failed - the volume may be partial.\n");
         klog("[install] FATAL: mkboot_write_volume returned %d\n", written);

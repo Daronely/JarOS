@@ -1,4 +1,4 @@
-# JarOS 0.3.0 — Shell reference
+# JarOS 0.4.0 — Shell reference
 
 Live shell prompt: `jaros@live:~$`
 
@@ -38,7 +38,7 @@ Examples:
 jaros@live:~$ sysinfo
 JAROS SYSTEM INFORMATION
 
-system               JarOS 0.3.0 (live)
+system               JarOS 0.4.0 (live)
 architecture         x86-64
 processor            QEMU Virtual CPU version 2.5+
 cpus                 1 logical

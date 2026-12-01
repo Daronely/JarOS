@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Bootloader COM1 serial logging.
+ * JarOS 0.4.0 - Bootloader COM1 serial logging.
  */
 #include "serial.h"
 #include "util.h"

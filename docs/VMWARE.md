@@ -1,4 +1,4 @@
-# JarOS 0.3.0 — Running in VMware Workstation Pro
+# JarOS 0.4.0 — Running in VMware Workstation Pro
 
 ## Create the VM
 
@@ -13,7 +13,7 @@
      sign its binaries, and UEFI would refuse to launch them)
 4. Keep (or add) a hard disk — this is the target of the `install` command:
    **VM Settings → Hard Disk → Remove**
-5. **CD/DVD**: *Use ISO image file* → JarOS-0.3.0-x86_64.iso, and enable
+5. **CD/DVD**: *Use ISO image file* → JarOS-0.4.0-x86_64.iso, and enable
    *Connect at power on*.
 6. Power on.
 

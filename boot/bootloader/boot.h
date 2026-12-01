@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Bootloader to kernel hand-off.
+ * JarOS 0.4.0 - Bootloader to kernel hand-off.
  */
 #ifndef JAROS_BL_BOOT_H
 #define JAROS_BL_BOOT_H

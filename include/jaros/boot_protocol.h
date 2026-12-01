@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Boot protocol shared between the custom UEFI bootloader
+ * JarOS 0.4.0 - Boot protocol shared between the custom UEFI bootloader
  * and the JarOS kernel.
  *
  * Hand-off contract (documented in docs/BOOT_PROTOCOL.md):
@@ -34,12 +34,13 @@
  */
 #define JAROS_BOOT_MAGIC 0x3142534F5352414AULL
 
-#define JAROS_BOOT_PROTOCOL_VERSION 1   /* + install payload in 0.3.0    */
+#define JAROS_BOOT_PROTOCOL_VERSION 1   /* + BIOS boot + 4-file payload   */
 
 /* install file kinds */
-#define JAROS_FILE_BOOTLOADER 1   /* BOOTX64.EFI - the loader itself   */
-#define JAROS_FILE_KERNEL     2   /* KERNEL.ELF - the JarOS kernel     */
-#define JAROS_FILE_CONFIG     3   /* JAROS.INI - boot configuration    */
+#define JAROS_FILE_BOOTLOADER 1   /* BOOTX64.EFI - the UEFI loader      */
+#define JAROS_FILE_KERNEL     2   /* KERNEL.ELF - the JarOS kernel      */
+#define JAROS_FILE_BIOS_STAGE2 3  /* STAGE2.BIN - BIOS loader stage 2   */
+#define JAROS_FILE_BIOS_MBR   4   /* MBRCODE.BIN - BIOS MBR boot code   */
 
 /* flags */
 #define JAROS_BOOT_F_SECURE_BOOT      (1u << 0) /* secure boot reported ON   */
@@ -48,6 +49,7 @@
 #define JAROS_BOOT_F_TIME_VALID       (1u << 3) /* EFI GetTime succeeded     */
 #define JAROS_BOOT_F_EXITED_BS        (1u << 4) /* ExitBootServices called   */
 #define JAROS_BOOT_F_BOOT_FILES       (1u << 5) /* loader/kernel files mapped */
+#define JAROS_BOOT_F_BIOS_BOOT        (1u << 6) /* 16-bit BIOS (CSM) boot    */
 
 /* the files the `install` command writes to the hard disk (they are held
  * in memory by the bootloader and handed to the kernel through these

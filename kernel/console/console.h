@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Kernel text console over the linear framebuffer.
+ * JarOS 0.4.0 - Kernel text console over the linear framebuffer.
  */
 #ifndef JAROS_CONSOLE_H
 #define JAROS_CONSOLE_H
@@ -22,9 +22,12 @@ struct pt_regs;
 
 int console_init(struct jaros_boot_info *bi);
 
-/* terminal zoom (br / sr shell commands): 1 = 8x16, 2 = 16x32, ... */
+/* terminal zoom (br / sr shell commands): 0..4 = font size index,
+ * five real sizes ~25% apart (8x16, 10x20, 12x24, 14x28, 16x32) */
 int console_get_scale(void);
-int console_set_scale(int scale);
+int console_set_scale(int size);
+int console_cell_w(void);
+int console_cell_h(void);
 
 void console_clear(void);
 void console_putc(char c);
@@ -36,6 +39,9 @@ void console_get_color(uint32_t *fg, uint32_t *bg);
 /* printf-style, prints to the console and mirrors to COM1 */
 void kprintf(const char *fmt, ...);
 void kvprintf(const char *fmt, va_list ap);
+/* printf-style into a caller buffer (no output) */
+void kformat(char *out, unsigned long outsz, const char *fmt,
+             __builtin_va_list ap);
 
 /* cursor */
 void console_cursor_show(int on);

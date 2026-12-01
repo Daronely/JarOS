@@ -1,5 +1,5 @@
 /*
- * JarOS 0.3.0 - Bootloader system requirements validation.
+ * JarOS 0.4.0 - Bootloader system requirements validation.
  * Every check is performed against real detected state.
  */
 #include "requirements.h"

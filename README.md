@@ -13,7 +13,7 @@
 Custom UEFI bootloader · bare-metal kernel · live interactive shell
 
 [![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-0.3.0%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
+[![Version](https://img.shields.io/badge/version-0.4.0%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
 [![Arch](https://img.shields.io/badge/arch-x86--64-4E9EC5)](https://en.wikipedia.org/wiki/X86-64)
 [![Boot](https://img.shields.io/badge/boot-UEFI_EL_Torito-76B900)](docs/BUILD.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -147,7 +147,7 @@ Dependencies: `clang` + `lld` (bootloader PE32+), `gcc`, `nasm`, `mtools`,
 ```bash
 sudo apt install clang lld gcc nasm mtools dosfstools xorriso \
                  python3-pil qemu-system-x86 ovmf
-make iso          # -> JarOS-0.3.0-x86_64.iso
+make iso          # -> JarOS-0.4.0-x86_64.iso
 make check        # structural validation of the ISO
 make test         # full QEMU/OVMF boot + shell + reboot/shutdown test
 ```
@@ -167,7 +167,7 @@ Details, toolchain variants and design decisions: [docs/BUILD.md](docs/BUILD.md)
 
 ## Scope of 0.3.0 (by design)
 
-JarOS 0.3.0 is deliberately minimal-but-real: no desktop, no networking, no
+JarOS 0.4.0 is deliberately minimal-but-real: no desktop, no networking, no
 graphical environment — the architecture leaves clean seams for all of them
 (see the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md)). Everything
 that *is* implemented is real: hardware values are read from the hardware,
