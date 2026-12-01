@@ -270,7 +270,9 @@ uflush:
     mov es, ax
     mov fs, ax
     mov gs, ax
-    mov ss, ax
+    ; SS stays a REAL-mode segment (base 0, 64 KiB limit): BIOS interrupt
+    ; handlers assume a classic 16-bit stack environment; a flat 4 GiB SS
+    ; derails their push/pop bookkeeping (observed live on SeaBIOS).
     mov eax, cr0
     and eax, 0xFFFFFFFE             ; back to real mode
     mov cr0, eax
