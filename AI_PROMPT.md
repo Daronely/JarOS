@@ -114,3 +114,51 @@ file's title.
   (signature word dec di/dec dx is harmless) and verify DS writes to
   0x7A00..0x7AFF and the RM_STACK change actually landed in the ISO
   (rebuild + compare build/bios/stage2.bin bytes at file offset 0xCB).
+
+## BIOS boot-path debugging log (sessions 1-3, all verified live with the QEMU gdbstub + pmemsave)
+
+Six real bugs were found and fixed on the SeaBIOS/QEMU path; each one was
+proved with live memory/register evidence, not guessed:
+
+1. **UGDT placement** - the unreal-mode GDT was written at 0x4F800 while DS
+   still had a 64 KiB limit: the stores silently faulted. Moved to 0x7B00.
+2. **RM_STACK truncation** - `mov sp, 0x78000` in 16-bit code truncates to
+   0x8000 and the stack lands on the ctx. Use 0xF000 (linear, < 64 KiB).
+3. **Flat SS breaks BIOS handlers** - SS must stay a real-mode segment
+   (base 0, 64 KiB limit) through unreal mode; a flat 4 GiB SS derails
+   SeaBIOS int handlers (observed: CS=0x0807 derailment dumps).
+4. **`retf` in a BITS 32 section** pops a 32-bit EIP and a 32-bit CS (8
+   stack bytes never pushed) -> CS=0x0807. Far jumps must be encoded
+   deliberately; `retf` is not operand-safe across mode sections.
+5. **`int 13h` clobbers CX/BX/ES** - it returns CX as the CHS encoding of
+   the access. Every read loop must keep its state in MEMORY: stage1f uses
+   [dst]/[lba_cur]; stage2 read_lba uses [rlba_count]/[rlba_tmp].
+6. **`int 0x1A` clobbers DS** (SeaBIOS returns DS=0x210) - the DS-relative
+   ctx writes then land at 0x210*16 + 0x7A24 = 0x9B24 (inside the stage2
+   code; this was the mysterious "2-byte corruption": the bytes were RTC
+   values written into code). A hardware watchpoint (`watch *(unsigned
+   short *)0x9B24` in gdb) caught the writer at the moment of the store.
+   FIX: re-arm DS after EVERY BIOS int - and the re-arm MUST be the FLAT
+   selector (`mov ax,0x10; mov ds,ax`), NOT real-mode 0, because every
+   stage2 buffer (E820 0x4E200, VBEINFO 0x4F000, FAT buffers 0x44xxx,
+   kernel 0x30000) lives above 64 KiB and a 64 KiB-limit DS faults there.
+
+**unreal-mode return path (rebuilt)**: far-jumping back to CS=0 while the
+cached CS still carries B=1 leaves the CPU decoding the 16-bit code as
+32-bit instructions (live proof: `66 a1 0005` consumed 6 bytes and the RTC
+block desynced into a self-reboot loop). The UGDT now has a 4th entry:
+selector 0x18 = 16-bit code (D=0, base 0, attr 0x00009A00, GDT limit 31).
+Sequence: uflush (BITS 32, CS=0x08) sets DS/ES/FS/GS=0x10, far-jumps to
+`0x0018:stub16` (PE still on, the D=0 descriptor makes the decode 16-bit),
+stub16 clears PE and far-jumps to CS=0 immediately.
+
+**State reached**: banner -> RTC -> E820 (7 entries) -> RSDP scan -> VBE
+probe (fails gracefully on QEMU std VGA) -> cpuid -> FAT16 volume read
+(boot directory entries "EFI"/"BOOTX64 EFI" found and read). Remaining
+before first light on BIOS: (1) a later chain read fails ("read error on
+boot volume") - check the CHS translate for cluster chains crossing
+head/cylinder boundaries and the FAT16 cluster->LBA math on the 2.88M
+geometry (80 cyl x 2 heads x 36 sectors); (2) the VBE 4F01 probe rejects
+every mode on QEMU std VGA - verify the mode-attribute checks (LFB bit
+0x80) and the mode-list walk; (3) a stray puts dumps the raw directory
+buffer to the screen after the read failure.
