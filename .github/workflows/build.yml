@@ -49,43 +49,5 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          ISO="JarOS-0.4.0-x86_64.iso"
-          REPO="${GITHUB_REPOSITORY}"
-          TAG="latest"
-
-          # create the rolling release (or reuse the existing one)
-          RELEASE_ID=$(curl -sf -H "Authorization: token ${GH_TOKEN}" \
-            "https://api.github.com/repos/${REPO}/releases/tags/${TAG}" \
-            | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])' \
-            || echo "")
-          if [ -z "${RELEASE_ID}" ]; then
-            RELEASE_ID=$(curl -sf -X POST \
-              -H "Authorization: token ${GH_TOKEN}" \
-              -H "Content-Type: application/json" \
-              -d "{\"tag_name\":\"${TAG}\",\"target_commitish\":\"main\",\"name\":\"Latest build (main)\",\"body\":\"Rolling release - the ISO from the most recent push to \\`main\\`. For versioned releases see the tags.\",\"prerelease\":true}" \
-              "https://api.github.com/repos/${REPO}/releases" \
-              | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
-          fi
-
-          # replace any previous asset with the same name
-          ASSET_URL=$(curl -sf -H "Authorization: token ${GH_TOKEN}" \
-            "https://api.github.com/repos/${REPO}/releases/${RELEASE_ID}/assets" \
-            | python3 -c "
-          import json,sys
-          for a in json.load(sys.stdin):
-              if a['name'] == '${ISO}':
-                  print(a['url']); break
-          " || echo "")
-          if [ -n "${ASSET_URL}" ]; then
-            curl -sf -X DELETE -H "Authorization: token ${GH_TOKEN}" \
-              "${ASSET_URL}" || true
-          fi
-
-          curl -sf -X POST \
-            -H "Authorization: token ${GH_TOKEN}" \
-            -H "Content-Type: application/octet-stream" \
-            --data-binary "@${ISO}" \
-            "https://uploads.github.com/repos/${REPO}/releases/${RELEASE_ID}/assets?name=${ISO}"
-          echo "== published ${ISO} to the '${TAG}' release =="
+          ISO_NAME: JarOS-0.4.0-x86_64.iso
+        run: python3 .github/scripts/publish_iso.py
