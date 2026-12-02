@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Bootloader CPU detection via CPUID.
+ * JarOS 0.4.2 - Bootloader CPU detection via CPUID.
  * All values come straight from the processor - nothing is hardcoded.
  */
 #include "cpuid.h"

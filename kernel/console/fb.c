@@ -1,6 +1,6 @@
 #include <stddef.h>
 /*
- * JarOS 0.4.1 - Linear framebuffer driver.
+ * JarOS 0.4.2 - Linear framebuffer driver.
  *
  * The bootloader negotiated and validated a direct-access GOP mode and
  * recorded the address, pitch and per-channel masks; here we only need

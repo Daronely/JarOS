@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; JarOS 0.4.1 - BIOS boot stage 1 (disk/MBR variant)
+; JarOS 0.4.2 - BIOS boot stage 1 (disk/MBR variant)
 ;
 ; Lives in the first 446 bytes of the MBR written by `install` (and in
 ; LBA 0 of the dd-ed ISO). Reads stage 2 from the reserved sectors of

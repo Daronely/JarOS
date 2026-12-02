@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# JarOS 0.4.1 - build system
+# JarOS 0.4.2 - build system
 #
 # The UEFI bootloader is a native PE32+ EFI application (built with a
 # Microsoft-ABI toolchain - clang/lld-link by default, mingw-w64 works too)
@@ -42,13 +42,13 @@ CC_KERN ?= gcc
 AS      := nasm
 LD_KERN ?= ld
 
-BOOT_CFLAGS := --target=x86_64-pc-windows-gnu -std=gnu17 -O2 -Wall -Wextra -MMD -MP \
+BOOT_CFLAGS := --target=x86_64-pc-windows-gnu -std=gnu17 -O2 -march=x86-64 -mtune=generic -Wall -Wextra -MMD -MP \
 	       -Wno-unused-parameter -ffreestanding -fno-stack-protector \
 	       -fno-builtin -fshort-wchar -fno-pie \
 	       -isystem $(GNU_INC1) -isystem $(GNU_INC2) -isystem $(GNU_INC3)
 BOOT_LDFLAGS := /entry:efi_main /subsystem:efi_application /nodefaultlib
 
-KERN_CFLAGS := -std=gnu17 -O2 -Wall -Wextra -MMD -MP -ffreestanding -fno-stack-protector \
+KERN_CFLAGS := -std=gnu17 -O2 -march=x86-64 -mtune=generic -Wall -Wextra -MMD -MP -ffreestanding -fno-stack-protector \
 	      -fno-pic -fno-pie -fno-builtin -mno-red-zone -mno-mmx \
 	      -mno-sse -mno-sse2 -nostdlib -fno-omit-frame-pointer \
 	      -mcmodel=kernel

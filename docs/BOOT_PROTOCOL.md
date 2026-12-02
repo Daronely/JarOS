@@ -1,4 +1,4 @@
-# JarOS 0.4.1 — Boot protocol
+# JarOS 0.4.2 — Boot protocol
 
 The contract between the JarOS bootloader (`boot/`) and the JarOS kernel
 (`kernel/`), defined once in [`include/jaros/boot_protocol.h`](../include/jaros/boot_protocol.h)

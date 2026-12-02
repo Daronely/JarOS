@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JarOS 0.4.1 - tools/mkefiiso.py
+JarOS 0.4.2 - tools/mkefiiso.py
 
 Builds the dual-mode bootable ISO: **UEFI first, BIOS (CSM) second**.
 This is the part most home-rolled OS projects get wrong (symptom:
@@ -32,7 +32,7 @@ this script): reserved sectors = 21 (boot sector + 20 sectors of
 STAGE2.BIN), FAT16, files in /EFI/BOOT.
 
 Usage:
-  python3 tools/mkefiiso.py --output JarOS-0.4.1-x86_64.iso \
+  python3 tools/mkefiiso.py --output JarOS-0.4.2-x86_64.iso \
       --bootloader build/boot/BOOTX64.EFI --kernel build/kernel/kernel.elf \
       --stage2 build/bios/stage2.bin --mbr build/bios/stage1d.bin
 

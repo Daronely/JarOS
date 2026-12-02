@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Interactive live shell.
+ * JarOS 0.4.2 - Interactive live shell.
  */
 #ifndef JAROS_SHELL_H
 #define JAROS_SHELL_H

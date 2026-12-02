@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; JarOS 0.4.1 - BIOS boot stage 2 (real mode + unreal mode + PM entry)
+; JarOS 0.4.2 - BIOS boot stage 2 (real mode + unreal mode + PM entry)
 ;
 ; Loaded by stage 1 at 0x9000 (DS = 0) from the reserved sectors of the
 ; JarOS FAT16 boot volume - either the El Torito emulated 2.88 MB floppy

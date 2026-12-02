@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Custom UEFI bootloader entry point.
+ * JarOS 0.4.2 - Custom UEFI bootloader entry point.
  *
  * Boot flow (every line on screen reflects a real, completed operation):
  *

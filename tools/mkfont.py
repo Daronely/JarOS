@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JarOS 0.4.1 - tools/mkfont.py
+JarOS 0.4.2 - tools/mkfont.py
 
 Generates kernel/console/font.c - a multi-size monospace bitmap font
 covering ASCII 32..127 plus 26 programmatically drawn box/progress
@@ -253,7 +253,7 @@ def main():
 
     lines = []
     lines.append("/*")
-    lines.append(" * JarOS 0.4.1 - multi-size bitmap font (ASCII 32..127 +")
+    lines.append(" * JarOS 0.4.2 - multi-size bitmap font (ASCII 32..127 +")
     lines.append(" * %d box/progress glyphs at bytes 128..%d)." % (BOX_COUNT, 127 + BOX_COUNT))
     lines.append(" * GENERATED FILE - regenerate with: python3 tools/mkfont.py")
     lines.append(" * ASCII rendered from %s (DejaVu font licence," % os.path.basename(font_path))

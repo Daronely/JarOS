@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Interrupt infrastructure.
+ * JarOS 0.4.2 - Interrupt infrastructure.
  */
 #ifndef JAROS_ARCH_IDT_H
 #define JAROS_ARCH_IDT_H

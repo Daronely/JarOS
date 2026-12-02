@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <stddef.h>
 /*
- * JarOS 0.4.1 - Kernel COM1 serial logging.
+ * JarOS 0.4.2 - Kernel COM1 serial logging.
  *
  * The UART was already programmed by the bootloader; here we only
  * write. Writes never block: if the transmitter is wedged the byte is

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Bootloader UEFI memory map acquisition.
+ * JarOS 0.4.2 - Bootloader UEFI memory map acquisition.
  *
  * The map is fetched into a static buffer so the query itself never
  * allocates memory (which would invalidate the map key).

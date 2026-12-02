@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Shell command line parser.
+ * JarOS 0.4.2 - Shell command line parser.
  *
  * Simple whitespace tokeniser: no quoting magic, transparent behaviour.
  */

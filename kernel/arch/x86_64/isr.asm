@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; JarOS 0.4.1 - interrupt stubs.
+; JarOS 0.4.2 - interrupt stubs.
 ;
 ; CPU exceptions 0..31 and remapped PIC IRQs (0x20..0x2F -> 32..47) all land
 ; in isr_common, which saves the full register frame and calls the C

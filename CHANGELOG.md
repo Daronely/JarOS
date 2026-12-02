@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.2 — 2026-12-03 · Live Ember
+
+Follow-up portability fix discovered by the new GitHub Actions BIOS test.
+Ubuntu 26.04's x86-64-v3 compiler default emitted BMI2 `SHRX` inside the
+BIOS hex formatter. `qemu64` does not support BMI2, so the CPU reset after
+printing `kernel loaded, entry`. The same failure was reproduced locally
+by compiling the BIOS C finisher with an x86-64-v3 target.
+
+- Pin bootloader/kernel/BIOS C code to `-march=x86-64 -mtune=generic`,
+  independently of the distribution's compiler defaults.
+- Add a disassembly regression check that supplies an x86-64-v3 default
+  and verifies the real kernel flags still emit only baseline integer ISA.
+- Synchronize the patch version, bilingual README, testing documentation
+  and AI handoff. All 0.4.1 safety and BIOS fixes remain included.
+- Local validation: 71 C sanitizer assertions, 3 Python catalog tests,
+  1 compiler-ISA check, ISO structure, 44 UEFI runtime checks and four
+  8-check BIOS scenarios (CD 2-MiB, CD 1-GiB, raw USB, installed disk).
+
+Totals: **75 regression checks + 76 runtime checks**. GitHub Actions
+rebuilds and tests these paths on its own compiler; do not confuse the
+previous 0.4.1 CI failure with the local test results recorded below.
+
 ## 0.4.1 — 2026-12-03 · Live Ember
 
 Maintenance release: the legacy BIOS path now reaches the same real live

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Power control (reboot / shutdown).
+ * JarOS 0.4.2 - Power control (reboot / shutdown).
  *
  * reboot:   EFI runtime ResetSystem(EfiResetCold) with the keyboard
  *           controller pulse as fallback (works everywhere)

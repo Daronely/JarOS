@@ -8,7 +8,7 @@ Custom UEFI + BIOS bootloader · bare-metal x86-64 kernel · live interactive sh
 **no third-party bootloader, kernel or libc anywhere in the boot path.**
 
 [![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-0.4.1%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
+[![Version](https://img.shields.io/badge/version-0.4.2%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
 [![Arch](https://img.shields.io/badge/arch-x86--64-4E9EC5)](https://en.wikipedia.org/wiki/X86-64)
 [![Firmware](https://img.shields.io/badge/boot-UEFI%20%2B%20BIOS%20(CSM)-76B900)](docs/BUILD.md)
 [![Tests](https://img.shields.io/badge/QEMU%20tests-44%2F44%20PASS-33C355)](docs/TESTING.md)
@@ -17,7 +17,7 @@ Custom UEFI + BIOS bootloader · bare-metal x86-64 kernel · live interactive sh
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24743692.svg)](https://doi.org/10.5281/zenodo.24743692)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0009--0533--6666-A6CE39)](https://orcid.org/0009-0009-0533-6666)
 
-[![Download ISO](https://img.shields.io/badge/⬇_Download-JarOS--0.4.1--x86__64.iso-FFB000?style=for-the-badge)](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.1-x86_64.iso)
+[![Download ISO](https://img.shields.io/badge/⬇_Download-JarOS--0.4.2--x86__64.iso-FFB000?style=for-the-badge)](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.2-x86_64.iso)
 [![Paper](https://img.shields.io/badge/Paper-The_Universe_in_a_Jar-9C6ADE?style=for-the-badge)](docs/papers/JarOS_Paper_EN.pdf)
 
 [فارسی](README.fa.md) | English | [Website](https://jx3.ir/)
@@ -35,8 +35,10 @@ Custom UEFI + BIOS bootloader · bare-metal x86-64 kernel · live interactive sh
 > an ISO to USB can destroy existing data. The installer supports legacy
 > IDE/ATA disks with 512-byte logical sectors; it does not support NVMe/AHCI.
 
-### What's new in 0.4.1
+### What's new in 0.4.2
 
+- Explicit baseline x86-64 compiler target: the BIOS/kernel also work when
+  the build distribution defaults to x86-64-v3; a regression checks the ISA.
 - Shared, overflow-safe ELF validation for both boot paths.
 - FAT16 layout and installer cache bounds checked before writing to disk.
 - Physical allocator rejects overflowing allocations and invalid memory maps.
@@ -83,7 +85,7 @@ JarOS Live Shell  (interactive, this repo)
 
 ## Try it in 3 steps
 
-1. **Get the ISO** — grab `JarOS-0.4.1-x86_64.iso` from the
+1. **Get the ISO** — grab `JarOS-0.4.2-x86_64.iso` from the
    [latest release](https://github.com/Daronely/JarOS/releases) — a fresh ISO
    is attached to **every** push to `main`, so it is always up to date.
 2. **Create a VM** — VMware Workstation Pro: guest type
@@ -107,7 +109,7 @@ qemu-system-x86_64 -machine pc -m 512 -vga std \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,file=VARS.fd \
     -drive file=jaros.img,format=raw,if=ide,index=0,media=disk \
-    -cdrom JarOS-0.4.1-x86_64.iso
+    -cdrom JarOS-0.4.2-x86_64.iso
 ```
 </details>
 
@@ -118,7 +120,7 @@ The ISO carries a hand-built **isohybrid MBR**: `dd` it to a stick and it
 boots on both firmware generations.
 
 ```bash
-sudo dd if=JarOS-0.4.1-x86_64.iso of=/dev/sdX bs=4M status=progress && sync
+sudo dd if=JarOS-0.4.2-x86_64.iso of=/dev/sdX bs=4M status=progress && sync
 ```
 </details>
 
@@ -140,7 +142,7 @@ Full VMware guide: [docs/VMWARE.md](docs/VMWARE.md).
 sudo apt install clang lld gcc nasm mtools dosfstools xorriso \
                  python3-pil qemu-system-x86 ovmf
 git clone https://github.com/Daronely/JarOS && cd JarOS
-make iso     # -> JarOS-0.4.1-x86_64.iso (UEFI + BIOS bootable)
+make iso     # -> JarOS-0.4.2-x86_64.iso (UEFI + BIOS bootable)
 ```
 
 | Target | What it does |
@@ -158,7 +160,7 @@ Toolchain variants and design notes: [docs/BUILD.md](docs/BUILD.md).
 
 | Layer | What is real about it |
 |---|---|
-| **Bootloader** (`boot/`) | hand-written UEFI PE32+ application (no EDK2, no gnu-efi), amber three-stage boot UI with a real progress bar, full ELF64 validation — plus a from-scratch BIOS boot path (0.4.1): 16-bit real-mode stage 1, CHS + LBA readers, unreal mode → long mode, 64-bit C finisher |
+| **Bootloader** (`boot/`) | hand-written UEFI PE32+ application (no EDK2, no gnu-efi), amber three-stage boot UI with a real progress bar, full ELF64 validation — plus a from-scratch BIOS boot path (0.4.2): 16-bit real-mode stage 1, CHS + LBA readers, unreal mode → long mode, 64-bit C finisher |
 | **Kernel** (`kernel/`) | freestanding ELF64 at 2 MiB: own GDT/IDT, exception register dumps, PIC/PIT/RTC, interrupt-driven PS/2 keyboard, framebuffer console with 5 font sizes and box glyphs, ATA/ATAPI driver + FAT16 writer, EFI-runtime + ACPI power |
 | **Live shell** (`shell/`) | `jaros@live:~$` with line editing and history; 19 real commands incl. `install`, which writes a genuine MBR + FAT16 boot volume that real firmware boots by itself |
 
@@ -215,12 +217,12 @@ isolation, interface completeness, enumerability, finitude.
 boot path, not in userland, not even a libc. The kernel is a freestanding
 ELF64 built with `-nostdlib -fno-builtin`.
 
-**Can I daily-drive it?** Not yet — 0.4.1 is deliberately a live system:
+**Can I daily-drive it?** Not yet — 0.4.2 is deliberately a live system:
 boot, explore, install to disk. Networking, SMP and persistent userland are
 on the roadmap (the paper's §7 maps each milestone to the principle it
 serves).
 
-**Why is the hard disk IDE-only?** The 0.4.1 installer writes through the
+**Why is the hard disk IDE-only?** The 0.4.2 installer writes through the
 legacy ATA PIO driver. NVMe/AHCI install paths are milestone M2 on the
 roadmap; no alternative firmware-based installer is implemented yet.
 
@@ -230,7 +232,7 @@ issue reports that help — attach a serial log and it can be diagnosed
 precisely. The UEFI loader and kernel log to COM1; the BIOS real-mode
 stages use VGA teletype before the 64-bit finisher starts serial output.
 
-## Scope of 0.4.1 (by design)
+## Scope of 0.4.2 (by design)
 
 Deliberately minimal but real: no desktop, no networking, no graphical
 environment — the architecture leaves clean seams for all of them. Everything
@@ -259,7 +261,7 @@ Sans Mono (free redistribution, see [tools/mkfont.py](tools/mkfont.py)).
 
 **JarOS** · an open jar, an operating system, a small universe.
 
-[⬇ Download the ISO](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.1-x86_64.iso) ·
+[⬇ Download the ISO](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.2-x86_64.iso) ·
 [📄 Read the paper](https://zenodo.org/records/24743692) ·
 [🌐 Website](https://jx3.ir/)
 

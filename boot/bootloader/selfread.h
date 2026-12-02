@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Bootloader self-image reading (install payload).
+ * JarOS 0.4.2 - Bootloader self-image reading (install payload).
  *
  * The `install` command in the live shell must be able to write a
  * bootable hard disk with no UEFI services at all (they are gone after

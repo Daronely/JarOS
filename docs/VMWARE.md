@@ -1,4 +1,4 @@
-# JarOS 0.4.1 — Running in VMware Workstation Pro
+# JarOS 0.4.2 — Running in VMware Workstation Pro
 
 ## Create the VM
 
@@ -17,7 +17,7 @@
    probes the legacy IDE bus, so NVMe, SCSI and SATA disks are *not* visible
    to it (VMware's default for new UEFI VMs is NVMe — change it). A 1–2 GB
    disk is plenty.
-5. **CD/DVD**: *Use ISO image file* → JarOS-0.4.1-x86_64.iso, and enable
+5. **CD/DVD**: *Use ISO image file* → JarOS-0.4.2-x86_64.iso, and enable
    *Connect at power on*.
 6. Power on.
 
@@ -45,12 +45,12 @@ JarOS writes a machine-readable log to COM1 (115200 8N1) — the same log
 the automated QEMU test asserts against:
 
 ```
-JAROS BOOTLOADER 0.4.1 (UEFI x86-64)
+JAROS BOOTLOADER 0.4.2 (UEFI x86-64)
 [boot] memory map: 108 entries, 475 MiB total, 464 MiB usable
 [boot] graphics: 1024x768 32 bpp, fb=0x80000000, pitch=4096, BGRx32
 [boot] kernel ELF: ET_EXEC x86_64, 3 PT_LOAD, entry 0x200000
 [boot] ExitBootServices: OK
-JAROS KERNEL 0.4.1 (x86-64, bare metal)
+JAROS KERNEL 0.4.2 (x86-64, bare metal)
 [kern] console: 1024x768 linear framebuffer, 128 cols x 48 rows
 [shell] ready - interactive prompt is up
 ```
@@ -59,7 +59,7 @@ JAROS KERNEL 0.4.1 (x86-64, bare metal)
 
 | Symptom | Cause / fix |
 |---|---|
-| `Cannot connect the virtual device sata0:1. No corresponding device is available on the host` | The VM has a **CD/DVD drive on a SATA controller** and VMware cannot attach it at power-on (the host device is gone or busy — this happens with physical-drive mappings and after the controller was removed). Click **No** (do *not* retry every power-on), then: **VM Settings → CD/DVD** — either set it to *Use ISO image file* → `JarOS-0.4.1-x86_64.iso`, or **Remove** the stale drive and **Add → CD/DVD Drive** fresh. If the SATA controller itself is empty afterwards, remove it too (**VM Settings → Hard Disk bus is IDE for JarOS anyway**). |
+| `Cannot connect the virtual device sata0:1. No corresponding device is available on the host` | The VM has a **CD/DVD drive on a SATA controller** and VMware cannot attach it at power-on (the host device is gone or busy — this happens with physical-drive mappings and after the controller was removed). Click **No** (do *not* retry every power-on), then: **VM Settings → CD/DVD** — either set it to *Use ISO image file* → `JarOS-0.4.2-x86_64.iso`, or **Remove** the stale drive and **Add → CD/DVD Drive** fresh. If the SATA controller itself is empty afterwards, remove it too (**VM Settings → Hard Disk bus is IDE for JarOS anyway**). |
 | `install: no ATA hard disks detected on this machine` | The VM's hard disk is on NVMe/SATA/SCSI. The installer's ATA driver only sees the legacy IDE bus — add the disk with **Bus: IDE** (VM Settings → Add → Hard Disk → Bus: IDE), or move it, then run `install` again. |
 | `EFI VMware Virtual IDE CDROM Drive - No compatible bootloader found` | The ISO is missing the UEFI El Torito entry, `EFI/BOOT/BOOTX64.EFI` inside a FAT image, or the firmware is set to BIOS. JarOS ISOs ship the correct structure (verify with `python3 tools/check_iso.py <iso>`); on the VM side make sure **Firmware type: UEFI**. |
 | Black screen after the VMware logo | Give the VM ≥ 512 MiB memory (the bootloader needs a direct-access 1024x768x32 GOP mode). |

@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; JarOS 0.4.1 - BIOS boot stage 1 (floppy-emulation variant)
+; JarOS 0.4.2 - BIOS boot stage 1 (floppy-emulation variant)
 ;
 ; Loaded by the BIOS at 0x7C3E (spliced after the FAT BPB by
 ; mkefiiso.py) from the emulated 2.88 MB floppy drive

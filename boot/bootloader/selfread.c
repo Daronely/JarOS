@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Bootloader self-image reading (install payload).
+ * JarOS 0.4.2 - Bootloader self-image reading (install payload).
  */
 #include "selfread.h"
 #include "context.h"

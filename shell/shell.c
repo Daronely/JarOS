@@ -1,6 +1,6 @@
 #include <stddef.h>
 /*
- * JarOS 0.4.1 - Interactive live shell.
+ * JarOS 0.4.2 - Interactive live shell.
  *
  * Line editor with backspace, blinking cursor and history navigation
  * (arrow up/down); everything is real keyboard input decoded by the

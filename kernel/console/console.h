@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Kernel text console over the linear framebuffer.
+ * JarOS 0.4.2 - Kernel text console over the linear framebuffer.
  */
 #ifndef JAROS_CONSOLE_H
 #define JAROS_CONSOLE_H

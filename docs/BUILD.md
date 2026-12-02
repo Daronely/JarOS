@@ -1,4 +1,4 @@
-# JarOS 0.4.1 — Build
+# JarOS 0.4.2 — Build
 
 ## Toolchain
 
@@ -20,7 +20,7 @@ sudo apt install clang lld gcc nasm mtools dosfstools xorriso \
 ## Targets
 
 ```bash
-make iso     # -> JarOS-0.4.1-x86_64.iso
+make iso     # -> JarOS-0.4.2-x86_64.iso
 make check   # structural validation of the ISO
 make test-unit # sanitized hosted regression tests + ISO-catalog tests
 make test-bios # SeaBIOS boot, payload/page checks, shell and ACPI shutdown
@@ -51,7 +51,7 @@ CD/DVD needs **all** of:
 `tools/mkefiiso.py` builds exactly that:
 
 ```
-JarOS-0.4.1-x86_64.iso
+JarOS-0.4.2-x86_64.iso
   ├─ El Torito catalog: BIOS floppy-emulation entry -> jaros/bios.img
   │                      + platform 0xEF no-emulation entry -> jaros/efi.img
   ├─ hybrid MBR -> active partition at the embedded EFI image's sector LBA
@@ -83,6 +83,10 @@ No external UEFI headers are used — `boot/efi.h` is hand-written from the
 UEFI Specification and contains only what the bootloader uses.
 
 ## Kernel: freestanding ELF64
+
+The Makefile pins `-march=x86-64 -mtune=generic` for the kernel, BIOS C and
+UEFI loader. Do not inherit a distribution's x86-64-v3 compiler default:
+unconditionally emitted BMI2 instructions cannot run on the baseline CPU.
 
 ```bash
 gcc -O2 -ffreestanding -fno-stack-protector -fno-pic -fno-builtin \

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - MBR + FAT16 volume builder (the disk side of `install`).
+ * JarOS 0.4.2 - MBR + FAT16 volume builder (the disk side of `install`).
  */
 #include "mkboot.h"
 #include "ata.h"

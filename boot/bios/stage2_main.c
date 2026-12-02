@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - BIOS boot stage 2, 64-bit C finisher.
+ * JarOS 0.4.2 - BIOS boot stage 2, 64-bit C finisher.
  *
  * Called by stage2.asm in long mode with RDI = struct bios_ctx *
  * (physical address, identity mapped). This file:

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - multi-size bitmap font (ASCII 32..127 +
+ * JarOS 0.4.2 - multi-size bitmap font (ASCII 32..127 +
  * 26 box/progress glyphs at bytes 128..153).
  * GENERATED FILE - regenerate with: python3 tools/mkfont.py
  * ASCII rendered from DejaVuSansMono.ttf (DejaVu font licence,

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JarOS 0.4.1 - tools/run_qemu_test.py
+JarOS 0.4.2 - tools/run_qemu_test.py
 
 Full system test: boots the ISO under QEMU with OVMF (UEFI), waits for
 the real serial boot log, then drives the live shell through QMP
@@ -13,7 +13,7 @@ Requires: qemu-system-x86_64, an OVMF firmware image, Pillow (for the
 PPM->PNG screenshot conversion).
 
 Usage:
-  python3 tools/run_qemu_test.py JarOS-0.4.1-x86_64.iso --output-dir test \
+  python3 tools/run_qemu_test.py JarOS-0.4.2-x86_64.iso --output-dir test \
       [--qemu qemu-system-x86_64] [--ovmf /usr/share/OVMF/OVMF_CODE_4M.fd]
       [--ovmf-vars /usr/share/OVMF/OVMF_VARS_4M.fd] [-L <qemu data dir>]
 """
@@ -377,7 +377,7 @@ def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout,
     second_boot = False
     while time.time() < deadline:
         with open(serial_log, "rb") as f:
-            n = f.read().count(b"JAROS BOOTLOADER 0.4.1")
+            n = f.read().count(b"JAROS BOOTLOADER 0.4.2")
         if n >= 2:
             second_boot = True
             break

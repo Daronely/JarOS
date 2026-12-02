@@ -1,4 +1,4 @@
-# JarOS 0.4.1 — Testing
+# JarOS 0.4.2 — Testing
 
 Tests are separated by what they actually prove. Nothing is reported as
 passed unless it ran; a valid ISO is not evidence that either firmware
@@ -8,7 +8,7 @@ path reaches the shell.
 
 | Command | Scope |
 |---|---|
-| `make test-unit` | 71 hosted C assertions under AddressSanitizer + UndefinedBehaviorSanitizer, plus 3 Python ISO-catalog tests |
+| `make test-unit` | 71 hosted C sanitizer assertions, 3 Python ISO-catalog tests and 1 compiler target-ISA regression |
 | `make check` | ISO9660, dual El Torito catalog, FAT image, PE32+ EFI application and ELF64 kernel structure |
 | `make test` | QEMU + OVMF UEFI: 44 checks covering boot, shell dispatch, screenshots, installation, reboot, shutdown and cold boot from the installed disk without CD |
 | `make test-bios` | QEMU + SeaBIOS CD boot: 8 checks covering the C finisher, ELF load, shell, four payloads, 2-MiB page branch, version execution/output and ACPI shutdown |
@@ -18,6 +18,9 @@ maps, overflowing allocator requests, FAT16 cluster/FAT capacity, BPB total
 sector fields, installer-cache rejection before I/O, invalid ATA transfers,
 and malformed/overlapping ELF segments. Python tests cover BIOS floppy
 media detection, forbidden UEFI emulation and a truncated catalog.
+The ISA regression injects an x86-64-v3 default, then applies the actual
+Makefile flags and rejects BMI/BMI2 instructions in the BIOS object. This
+catches distribution compiler defaults that would crash on the minimum CPU.
 
 ## Full local run
 
@@ -29,12 +32,12 @@ make test-unit
 make iso
 make check
 make test-bios
-python3 tools/run_bios_test.py JarOS-0.4.1-x86_64.iso \
+python3 tools/run_bios_test.py JarOS-0.4.2-x86_64.iso \
     --cpu max --output-dir test/bios-1gb
 make test
 python3 tools/run_bios_test.py test/harddisk.img --disk \
     --output-dir test/bios-installed
-python3 tools/run_bios_test.py JarOS-0.4.1-x86_64.iso --disk \
+python3 tools/run_bios_test.py JarOS-0.4.2-x86_64.iso --disk \
     --output-dir test/bios-usb
 ```
 
@@ -62,7 +65,7 @@ Publication runs only after all required checks pass.
 
 ## 2026-12-03 maintenance results
 
-The final 0.4.1 validation results are summarized in [CHANGELOG.md](../CHANGELOG.md).
+The final 0.4.2 validation results are summarized in [CHANGELOG.md](../CHANGELOG.md).
 Baseline 0.4.0 passed 44 UEFI checks but failed to reach the BIOS live shell;
 this session found the missing 32-bit address overrides, broken 64-bit page
 entries, invalid GDT selector and unmatched 8.3 payload names behind that

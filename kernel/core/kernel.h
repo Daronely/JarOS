@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Kernel C entry.
+ * JarOS 0.4.2 - Kernel C entry.
  */
 #ifndef JAROS_KERNEL_H
 #define JAROS_KERNEL_H

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Bootloader COM1 serial logging.
+ * JarOS 0.4.2 - Bootloader COM1 serial logging.
  *
  * Everything the bootloader does is mirrored to the serial port so a
  * boot log can be captured (QEMU -serial file:..., or a VM serial port

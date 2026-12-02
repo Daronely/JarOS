@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - BIOS stage 2 link script.
+ * JarOS 0.4.2 - BIOS stage 2 link script.
  *
  * The 16-bit/32-bit/64-bit assembly runs first (org 0x9000, section
  * .text.start), the C finisher follows. Linked into a flat binary and

@@ -1,4 +1,4 @@
-# JarOS 0.4.1 — AI maintainer handoff
+# JarOS 0.4.2 — AI maintainer handoff
 
 Read this file before editing. Update it at the end of **every delivered
 change**, including this maintenance session. Treat the implementation and
@@ -231,7 +231,7 @@ accidentally erase the target or boot-info address.
 
 Keep the jar logo and real screenshots, bilingual README navigation,
 release highlights, installation warnings and contribution/AI policy.
-README screenshots were refreshed from the final 0.4.1 QEMU/OVMF run.
+README screenshots were refreshed from the final 0.4.2 QEMU/OVMF run.
 Persian fenced code / ASCII art must be
 wrapped in `<div dir="ltr">` inside RTL containers. No invented download,
 DOI, hardware or feature claims. Shell art/messages should fit 60 columns
@@ -243,12 +243,33 @@ Baseline 0.4.0: ISO structure PASS, QEMU/OVMF 44/44 PASS. BIOS runtime did
 not reach the live shell. The pre-existing handoff contained conflicting
 status and nonexistent drivers/install paths.
 
-0.4.1: 71 hosted C sanitizer assertions and 3 Python catalog tests PASS;
+0.4.1 local: 71 hosted C sanitizer assertions and 3 Python catalog tests PASS;
 ISO structure PASS; QEMU/OVMF 44/44 PASS; SeaBIOS CD 2-MiB and 1-GiB
 branches, raw ISO/USB layout and installed-disk boot each 8/8 PASS. Runtime
 total is 76/76, not an all-hardware or all-input guarantee. Reports are
 summarized in CHANGELOG.md and docs/TESTING.md. Future unrun verification
 must remain pending until observed.
+
+### Follow-up 0.4.2: distribution compiler default ISA
+
+The 0.4.1 GitHub Actions run built successfully and passed the hosted tests,
+but BIOS reset immediately after `kernel loaded, entry`. The uploaded
+boot.log exposed repeated restarts before hex digits or kernel handoff.
+Ubuntu 26.04's toolchain defaults to x86-64-v3; its BIOS formatter used BMI2
+SHRX, unsupported by qemu64. Reproducing with local GCC and
+`-march=x86-64-v3` produced the same instruction and boot failure.
+
+Makefile now pins BOTH BOOT_CFLAGS and KERN_CFLAGS to
+`-march=x86-64 -mtune=generic`. Do not remove this even on a modern build
+host. Target ISA belongs to the OS's minimum CPU contract, not the host's
+distribution. The hosted suite compiles the BIOS C file with a supplied v3
+default plus the actual Make flags and disassembles it to reject BMI/BMI2
+instructions. This raises the regression total to 75 (71 C + 3 Python +
+1 ISA check); the four BIOS + UEFI runtime scenarios still total 76.
+
+The version was incremented again to 0.4.2, as the owner requested for
+each delivered update. Keep the 0.4.1 git tag/release as history rather than
+silently replacing its source. The final recommended download is 0.4.2.
 
 Priority next checks: expand corrupt FAT/ELF negative tests, audit
 VBE return register preservation and pixel format, strengthen semantic shell assertions,

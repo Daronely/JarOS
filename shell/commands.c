@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - JarOS live shell commands.
+ * JarOS 0.4.2 - JarOS live shell commands.
  *
  * Every command is real: hardware facts come from the boot protocol /
  * CPUID / UEFI memory map / RTC / ATA, the uptime comes from the PIT

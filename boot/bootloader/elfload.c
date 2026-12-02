@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Bootloader ELF64 kernel loading.
+ * JarOS 0.4.2 - Bootloader ELF64 kernel loading.
  *
  * The kernel is a static ELF64 executable (ET_EXEC, EM_X86_64) linked
  * at 2 MiB physical by kernel/kernel.ld. Segments are copied to their

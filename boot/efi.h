@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.1 - Minimal, self-contained UEFI interface definitions.
+ * JarOS 0.4.2 - Minimal, self-contained UEFI interface definitions.
  *
  * Everything the JarOS bootloader needs from the UEFI Specification
  * (2.x), written from scratch. No EDK2, no gnu-efi, no external
