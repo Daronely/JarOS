@@ -265,7 +265,7 @@ def main():
 def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout,
              qemu_bin, ovmf, ovmf_vars, memory, qemu_L_dirs, harddisk):
     # ---- boot phase 1 -------------------------------------------------
-    off = wait_for(serial_log, "JAROS BOOTLOADER 0.3.0", boot_timeout)
+    off = wait_for(serial_log, "JAROS BOOTLOADER 0.4.0", boot_timeout)
     record("UEFI boot: OVMF loaded JarOS bootloader from El Torito FAT",
            off >= 0)
     if off < 0:
@@ -375,7 +375,7 @@ def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout,
     second_boot = False
     while time.time() < deadline:
         with open(serial_log, "rb") as f:
-            n = f.read().count(b"JAROS BOOTLOADER 0.3.0")
+            n = f.read().count(b"JAROS BOOTLOADER 0.4.0")
         if n >= 2:
             second_boot = True
             break
@@ -446,7 +446,7 @@ def run_test(proc, serial_log, tmp, outdir, shots, boot_timeout,
     proc2 = subprocess.Popen(cmd2, stdout=subprocess.DEVNULL,
                              stderr=subprocess.PIPE)
     try:
-        off = wait_for(serial_log2, "JAROS BOOTLOADER 0.3.0", boot_timeout)
+        off = wait_for(serial_log2, "JAROS BOOTLOADER 0.4.0", boot_timeout)
         record("cold boot from hard disk: firmware runs the installed "
                "bootloader (no ISO present)", off >= 0)
         if off >= 0:

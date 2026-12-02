@@ -1,23 +1,10 @@
 <div align="center">
 
-```
-       ____
-      /    \
-     (______)
+<img src="docs/assets/logo.png" alt="JarOS — a tiny operating system in an open jar" width="720">
 
+**JarOS** — a tiny operating system, in an open jar.
 
- .-~~~~~~~~~~~~-.
-/                \
-|   ~ JarOS ~    |
-|  ~o~o~o~o~o~   |
-|  ~~~~~~~~~~~~  |
-|________________|
- \______________/
-```
-
-**JarOS** — a tiny operating system in an open jar.
-
-Custom UEFI bootloader · bare-metal x86-64 kernel · live interactive shell —
+Custom UEFI + BIOS bootloader · bare-metal x86-64 kernel · live interactive shell —
 **no third-party bootloader, kernel or libc anywhere in the boot path.**
 
 [![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
@@ -36,20 +23,20 @@ Custom UEFI bootloader · bare-metal x86-64 kernel · live interactive shell —
 ## What is JarOS?
 
 JarOS is an **independent x86-64 operating system, written from scratch** in
-C + NASM. It boots on UEFI firmware, detects the real hardware it is
-running on, validates itself against its own requirements, and drops you into
-a live interactive shell. No GRUB, no Limine, no systemd-boot, no Linux —
-everything from the El Torito boot image to the last shell command lives in
-this repository. Read it, change it, own it — every line.
+C + NASM. It boots on UEFI *and* legacy BIOS firmware, detects the real
+hardware it is running on, validates itself against its own requirements, and
+drops you into a live interactive shell. No GRUB, no Limine, no systemd-boot,
+no Linux — everything from the El Torito boot image to the last shell command
+lives in this repository. Read it, change it, own it — every line.
 
 ```
-UEFI firmware
+UEFI / BIOS firmware
     |
     v
-JarOS Bootloader  (PE32+ EFI application, this repo)
+JarOS Bootloader  (PE32+ EFI app + 16-bit BIOS stages, this repo)
     |  hardware detection - memory map - CPUID - graphics - validation
     v
-JarOS Kernel      (bare-metal ELF64, this repo)
+JarOS Kernel      (bare-metal ELF64 at 2 MiB, this repo)
     |  GDT/IDT - exceptions - PIT - PS/2 - framebuffer console
     v
 JarOS Live Shell  (interactive, this repo)
@@ -60,11 +47,23 @@ JarOS Live Shell  (interactive, this repo)
 > fully control. JarOS is the opposite bet: a small, simple, professional OS
 > small enough to understand end-to-end, where *you* control every line.
 
+## Screenshots
+
+| Boot — real hardware detection | Live shell — `jaros@live:~$` |
+|:---:|:---:|
+| <img src="docs/assets/boot.png" width="420" alt="JarOS boot: amber progress UI with real [ OK ] hardware checks"> | <img src="docs/assets/shell.png" width="420" alt="JarOS live shell with the open-jar logo banner"> |
+
+| `install` — a real installer | |
+|:---:|:---:|
+| <img src="docs/assets/install.png" width="420" alt="The install command writing MBR + FAT16 to the hard disk"> | |
+
 ## Try it in 3 steps
 
-1. **Get the ISO** — from [Releases](https://github.com/Daronely/JarOS/releases)
-   (v0.3.0) or the `JarOS-0.4.0-x86_64-ISO` artifact of the latest
-   [Actions run](https://github.com/Daronely/JarOS/actions).
+1. **Get the ISO** — grab `JarOS-0.4.0-x86_64.iso` from the
+   [latest release](https://github.com/Daronely/JarOS/releases) — a fresh ISO
+   is attached to **every** push to `main`, so it is always up to date.
+   (Or the `JarOS-0.4.0-x86_64-ISO` artifact of any
+   [Actions run](https://github.com/Daronely/JarOS/actions).)
 2. **Create a VM** — VMware Workstation Pro: guest type
    *Linux / Other Linux 5.x kernel 64-bit*, firmware **UEFI** (no Secure
    Boot), attach the ISO to the CD drive, and **add a hard disk on an IDE
@@ -105,8 +104,9 @@ make iso     # -> JarOS-0.4.0-x86_64.iso (UEFI + BIOS bootable)
 ```
 
 `make check` validates the ISO structure; `make test` boots it under
-QEMU + OVMF and drives the whole shell, capturing screenshots and a serial
-log into `test/`. Toolchain variants and design notes:
+QEMU + OVMF and drives the whole shell — 44 checks including a full
+install and a cold boot from the installed disk, capturing screenshots
+and a serial log into `test/`. Toolchain variants and design notes:
 [docs/BUILD.md](docs/BUILD.md).
 
 ## What's inside the jar

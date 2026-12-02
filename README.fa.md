@@ -2,26 +2,13 @@
 
 <div dir="ltr">
 
-```
-       ____
-      /    \
-     (______)
-
-
- .-~~~~~~~~~~~~-.
-/                \
-|   ~ JarOS ~    |
-|  ~o~o~o~o~o~   |
-|  ~~~~~~~~~~~~  |
-|________________|
- \______________/
-```
+<img src="docs/assets/logo.png" alt="JarOS — یک سیستم‌عامل کوچک، داخل یک شیشهٔ مربای باز" width="720">
 
 </div>
 
 **JarOS** — یک سیستم‌عامل کوچک، داخل یک شیشهٔ مربای باز.
 
-بوت‌لودر اختصاصی UEFI · کرنل bare-metal برای x86-64 · شل زنده و تعاملی —
+بوت‌لودر اختصاصی UEFI و BIOS · کرنل bare-metal برای x86-64 · شل زنده و تعاملی —
 **بدون هیچ بوت‌لودر، کرنل یا libc بیگانه در مسیر بوت.**
 
 [![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
@@ -40,22 +27,22 @@
 ## JarOS چیست؟
 
 JarOS یک **سیستم‌عامل مستقل x86-64، نوشته‌شده از صفر** با C و NASM است.
-روی فریم‌ور UEFI بوت می‌شود، سخت‌افزار واقعی همان ماشین را شناسایی و
-اعتبارسنجی می‌کند و شما را وارد یک شل زنده و تعاملی می‌کند. بدون GRUB،
-بدون Limine، بدون systemd-boot و بدون لینوکس — همه‌چیز از تصویر El Torito
-تا آخرین دستور شل، داخل همین مخزن است. بخوانیدش، تغییرش دهید، مالکش
+روی فریم‌ور UEFI **و** BIOS قدیمی بوت می‌شود، سخت‌افزار واقعی همان ماشین را
+شناسایی و اعتبارسنجی می‌کند و شما را وارد یک شل زنده و تعاملی می‌کند. بدون
+GRUB، بدون Limine، بدون systemd-boot و بدون لینوکس — همه‌چیز از تصویر El
+Torito تا آخرین دستور شل، داخل همین مخزن است. بخوانیدش، تغییرش دهید، مالکش
 باشید — خط به خط.
 
 <div dir="ltr">
 
 ```
-UEFI firmware
+UEFI / BIOS firmware
     |
     v
-JarOS Bootloader  (PE32+ EFI application, this repo)
+JarOS Bootloader  (PE32+ EFI app + 16-bit BIOS stages, this repo)
     |  hardware detection - memory map - CPUID - graphics - validation
     v
-JarOS Kernel      (bare-metal ELF64, this repo)
+JarOS Kernel      (bare-metal ELF64 at 2 MiB, this repo)
     |  GDT/IDT - exceptions - PIT - PS/2 - framebuffer console
     v
 JarOS Live Shell  (interactive, this repo)
@@ -69,11 +56,23 @@ JarOS Live Shell  (interactive, this repo)
 > سیستم‌عامل کوچک و حرفه‌ای که سرتاسرش را می‌فهمید و هر خطش را خودتان
 > کنترل می‌کنید.
 
+## تصاویر
+
+| بوت — شناسایی واقعی سخت‌افزار | شل زنده — `jaros@live:~$` |
+|:---:|:---:|
+| <img src="docs/assets/boot.png" width="420" alt="رابط بوت کهربایی JarOS با بررسی‌های واقعی سخت‌افزار"> | <img src="docs/assets/shell.png" width="420" alt="شل زندهٔ JarOS با لوگوی شیشهٔ مربای باز"> |
+
+| `install` — یک نصب‌کنندهٔ واقعی | |
+|:---:|:---:|
+| <img src="docs/assets/install.png" width="420" alt="دستور install در حال نوشتن MBR و FAT16 روی هارددیسک"> | |
+
 ## امتحانش کنید (۳ گام)
 
-۱. **ایزو را بردارید** — از [Releases](https://github.com/Daronely/JarOS/releases)
-   (نسخهٔ v0.3.0) یا آرتیفکت `JarOS-0.4.0-x86_64-ISO` از آخرین اجرای
-   [Actions](https://github.com/Daronely/JarOS/actions).
+۱. **ایزو را بردارید** — فایل `JarOS-0.4.0-x86_64.iso` را از
+   [آخرین Release](https://github.com/Daronely/JarOS/releases) بگیرید —
+   بعد از **هر** push روی `main` یک ایزوی تازه به Release اضافه می‌شود،
+   پس همیشه به‌روز است. (یا آرتیفکت `JarOS-0.4.0-x86_64-ISO` از هر
+   اجرای [Actions](https://github.com/Daronely/JarOS/actions).)
 
 ۲. **یک ماشین مجازی بسازید** — VMware Workstation Pro: نوع
    *Linux / Other Linux 5.x kernel 64-bit*، فریم‌ور **UEFI** (بدون Secure
@@ -127,8 +126,8 @@ make iso     # -> JarOS-0.4.0-x86_64.iso
 </div>
 
 دستور `make check` ساختار ایزو را اعتبارسنجی می‌کند؛ `make test` ایزو را
-زیر QEMU + OVMF بوت می‌کند و کل شل را می‌سنجد. جزئیات بیشتر:
-[docs/BUILD.md](docs/BUILD.md).
+زیر QEMU + OVMF بوت می‌کند و کل شل را می‌سنجد — ۴۴ بررسی، شامل نصب کامل
+و بوت سرد از دیسک نصب‌شده. جزئیات بیشتر: [docs/BUILD.md](docs/BUILD.md).
 
 ## داخل شیشه چیست؟
 

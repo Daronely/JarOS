@@ -236,8 +236,12 @@ def main():
     for (W, H, px) in SIZES:
         ascii_g = render_size(font_path, W, H, px)
         offset = len(data)
-        for code in range(32, 127):
-            b, _ = pack_rows(ascii_g[code], W)
+        for code in range(32, 128):
+            # 96 glyphs (32..127) so the box block starts at index 96,
+            # exactly where kernel/console/console.c glyph_index() expects
+            # it; byte 127 (DEL) renders as blank.
+            rows = ascii_g.get(code) or [[0] * W for _ in range(H)]
+            b, _ = pack_rows(rows, W)
             data.extend(b)
         for i in range(BOX_COUNT):
             b, _ = pack_rows(

@@ -90,13 +90,19 @@ int mkboot_fat16_layout(uint64_t part_sectors,
 
     uint32_t best = 0;
 
+    /* the boot sector says reserved = MKBOOT_RESERVED_SECTORS (BIOS stage 2
+     * lives there) - the arithmetic below MUST use the same value or every
+     * file lands (reserved-1) sectors below where the FAT/directories put
+     * it (observed: cold boot from disk failed, EFI dir read as garbage) */
+    const uint32_t res = MKBOOT_RESERVED_SECTORS;
+
     for (unsigned i = 0; i < sizeof(sect_per_cl) / sizeof(sect_per_cl[0]); i++) {
         uint32_t spc = sect_per_cl[i];
         /* FAT size itself depends on cluster count - iterate */
         uint32_t fat_sz = 0;
         for (int iter = 0; iter < 8; iter++) {
-            uint64_t data_sec = part_sectors - 1 /*boot*/ - fc * fat_sz
-                                - root_dir_sectors;
+            uint64_t data_sec = part_sectors - res /*boot+reserved*/ -
+                                fc * fat_sz - root_dir_sectors;
             uint32_t clusters = (uint32_t)(data_sec / spc);
             uint32_t need_bytes = (clusters + 2) * 2;
             uint32_t new_fat_sz = (need_bytes + 511) / 512;
@@ -104,7 +110,7 @@ int mkboot_fat16_layout(uint64_t part_sectors,
                 break;
             fat_sz = new_fat_sz;
         }
-        uint64_t data_sec = part_sectors - 1 - fc * fat_sz - root_dir_sectors;
+        uint64_t data_sec = part_sectors - res - fc * fat_sz - root_dir_sectors;
         if (data_sec < 8)
             continue;
         uint32_t clusters = (uint32_t)(data_sec / sect_per_cl[i]);
@@ -127,7 +133,7 @@ int mkboot_fat16_layout(uint64_t part_sectors,
     uint32_t spc = best;
     uint32_t fat_sz = 0;
     for (int iter = 0; iter < 8; iter++) {
-        uint64_t data_sec = part_sectors - 1 - fc * fat_sz - root_dir_sectors;
+        uint64_t data_sec = part_sectors - res - fc * fat_sz - root_dir_sectors;
         uint32_t clusters = (uint32_t)(data_sec / spc);
         uint32_t need_bytes = (clusters + 2) * 2;
         uint32_t new_fat_sz = (need_bytes + 511) / 512;
@@ -141,10 +147,10 @@ int mkboot_fat16_layout(uint64_t part_sectors,
     *fat_sectors = fat_sz;
     *root_entries = root_dir_sectors * 16;   /* 512 entries */
     *cluster_sect = spc;
-    *total_clusters = (uint32_t)((part_sectors - 1 - fc * fat_sz -
+    *total_clusters = (uint32_t)((part_sectors - res - fc * fat_sz -
                                   root_dir_sectors) / spc);
-    *data_start = 1 + fc * fat_sz + root_dir_sectors;
-    *data_sectors = (uint32_t)(part_sectors - 1 - fc * fat_sz -
+    *data_start = res + fc * fat_sz + root_dir_sectors;
+    *data_sectors = (uint32_t)(part_sectors - res - fc * fat_sz -
                                root_dir_sectors);
     return 0;
 }

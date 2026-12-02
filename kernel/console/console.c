@@ -150,7 +150,9 @@ void console_putc(char c)
         } while (cx % 4);
         return;
     default:
-        if (c < 32)
+        /* bytes 128..153 are the box/progress glyphs and arrive as
+         * NEGATIVE chars (x86-64 char is signed) - compare unsigned */
+        if ((uint8_t)c < 32 && c >= 0)
             break;
         draw_cell(cx, cy, c, fg, bg);
         cx++;

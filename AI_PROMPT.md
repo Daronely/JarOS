@@ -196,3 +196,54 @@ buffer to the screen after the read failure.
   BIOS floppy-emulation entry under platform 0x00 is expected, only a
   platform-0xEF entry must be no-emulation - the old single-layout
   checker rejected the BIOS entry and failed `make check`.
+
+## 2026-12-02 session 2: logo image, ISO-in-release, three real OS bugs fixed
+
+- **New logo** (`docs/assets/logo.png`, built by the sandbox scripts
+  `scripts/logo.svg` + `render_logo2.py` from the JarOS repo owner's
+  machine - not committed as tools): ONE open jam jar (tilted lid off,
+  amber glass, cream "JAM" label, red jam) with the "JarOS" wordmark
+  right next to it, as requested. Both READMEs now show it at the top.
+- **Screenshots in the READMEs**: `docs/assets/boot.png`,
+  `shell.png`, `install.png` are REAL screenshots from the QEMU test
+  run (copied out of `test/screenshots/`), not mockups.
+- **Shell banner redesigned** (`shell/shell.c` banner_jar): the jar
+  keeps its place but the wordmark "J a r O S" + a gray tagline now
+  sit right under it; the redundant card row was dropped. The card is
+  46 cols wide max - keep everything <= 46 for the 64-col largest font.
+- **BUG FIX 1 - console box glyphs never drew** (kernel/console/
+  console.c): `console_putc` rejected `c < 32` but char is SIGNED on
+  x86-64, so the box/progress bytes 0x80..0x99 arrived as negative
+  chars and were silently dropped. The live shell NEVER drew a single
+  box glyph (card borders, jam shade blocks) in 0.4.0. Fixed with an
+  unsigned comparison. Verified live in QEMU.
+- **BUG FIX 2 - mkfont.py off-by-one** (tools/mkfont.py): the ASCII
+  loop wrote 95 glyphs (32..126) while console.c's glyph_index() maps
+  box bytes to indices 96..121 - every box glyph drew its NEIGHBOUR.
+  mkfont now writes 96 glyphs (32..127, DEL blank) so the box block
+  starts exactly at index 96. `make font` output grew 27104 -> 27328
+  bytes; the committed font.c is regenerated.
+- **BUG FIX 3 - installer FAT16 layout ignored the reserved sectors**
+  (kernel/drivers/mkboot.c): mkboot_fat16_layout computed data_start /
+  FAT size with reserved=1 but the boot sector (and the BIOS stage-2
+  contract) uses reserved=21 - every file was written 20 sectors below
+  where the directories pointed, so the EFI dir read as garbage and
+  cold boot from an installed disk failed ("failed to load Boot0001").
+  All arithmetic now uses MKBOOT_RESERVED_SECTORS. `make test` went
+  38/40 -> 44/44 (cold boot from disk now works).
+- **run_qemu_test.py still waited for "JAROS BOOTLOADER 0.3.0"** in
+  three places - the 0.4.0 bootloader never matched, so the automated
+  test aborted at boot. All three markers updated to 0.4.0 (this was
+  on the version-bump checklist; do it for every future bump).
+- **ISO published on every push** (.github/workflows/build.yml): after
+  a green build on main, CI attaches the fresh `JarOS-0.4.0-x86_64.iso`
+  to a rolling pre-release tagged `latest` (creates it if missing,
+  replaces the old asset). READMEs point users at Releases first - no
+  more "download from Actions artifacts" detour. Tagged version
+  releases are untouched.
+- Local sandbox build recipe (no root): `apt-get download` the closure
+  of clang-19 lld-19 nasm mtools dosfstools xorriso (+ qemu-system-x86
+  ovmf for tests), `dpkg-deb -x` them into one prefix, PATH +
+  LD_LIBRARY_PATH into it, and `qemu-system-x86_64 -L <merged bios
+  dir>` (seabios + qemu rom dirs must be MERGED - QEMU wants
+  bios-256k.bin and the efi-*.rom files in ONE -L directory).
