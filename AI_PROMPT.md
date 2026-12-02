@@ -162,3 +162,28 @@ geometry (80 cyl x 2 heads x 36 sectors); (2) the VBE 4F01 probe rejects
 every mode on QEMU std VGA - verify the mode-attribute checks (LFB bit
 0x80) and the mode-list walk; (3) a stray puts dumps the raw directory
 buffer to the screen after the read failure.
+
+## 2026-12-02 session: README revamp, paper links, jar logo, install hints
+
+- README.md / README.fa.md redesigned around the open-jam-jar ASCII logo
+  (the JarOS logo, 18 cols wide, hand-drawn). Quick start is now "Try it
+  in 3 steps" and explicitly calls out the IDE-disk requirement.
+- Paper links added (README.md, README.fa.md, docs/papers/README.md +
+  header badges): Zenodo DOI 10.5281/zenodo.24743692 (record 24743692,
+  "The Jar Hypothesis: An Exploration of Reality, Existence, and the
+  Universe Within a Jar", v1 2026-12-02, CC BY 4.0) and the author ORCID
+  0009-0009-0533-6666 (Amirali Ghoddousi).
+- README.fa.md: EVERY code fence / ASCII block must stay wrapped in
+  <div dir="ltr"> - GitHub otherwise lays LTR code out right-to-left
+  inside the RTL container (the "bash text looks reversed" bug; fixed
+  this session). The same applies to any future Persian doc with code.
+- Shell banner (shell/shell.c, banner_jar()): the jar logo is drawn in
+  the live shell - amber glass, white label, red jam using the shade
+  glyph byte 0x97 (151 = medium shade). Keep banner art <= 44 columns
+  wide: the largest font leaves only 64 columns.
+- install/diskinfo "no ATA disk" messages (shell/commands.c) now explain
+  that only the legacy IDE bus is probed and how to attach an IDE disk
+  in VMware (Bus: IDE) / QEMU (if=ide). Keep shell message lines <= 60
+  columns for the same 64-col reason.
+- The README screenshot table was dropped: test/screenshots/*.png are
+  not tracked in git (make test generates them locally only).
