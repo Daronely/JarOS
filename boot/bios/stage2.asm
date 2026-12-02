@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; JarOS 0.4.0 - BIOS boot stage 2 (real mode + unreal mode + PM entry)
+; JarOS 0.4.1 - BIOS boot stage 2 (real mode + unreal mode + PM entry)
 ;
 ; Loaded by stage 1 at 0x9000 (DS = 0) from the reserved sectors of the
 ; JarOS FAT16 boot volume - either the El Torito emulated 2.88 MB floppy
@@ -23,8 +23,8 @@ ORGVAL equ 0x9000
 CTX_LIN        equ 0x7A00           ; struct bios_ctx (below 0x10000)
 BOOTX64_LIN    equ 0x20000          ; BOOTX64.EFI image buffer
 KERNEL_LIN     equ 0x30000          ; KERNEL.ELF image buffer
-STAGE2_LIN     equ 0x44000          ; STAGE2.BIN copy
-MBRCODE_LIN    equ 0x44800          ; MBRCODE.BIN copy
+STAGE2_LIN     equ 0x60000          ; STAGE2.BIN copy
+MBRCODE_LIN    equ 0x64000          ; MBRCODE.BIN copy
 ROOTDIR_LIN    equ 0x48000          ; FAT16 root directory
 EFIDIR_LIN     equ 0x4C000          ; EFI directory
 BOOTDIR_LIN    equ 0x4D000          ; EFI/BOOT directory
@@ -112,6 +112,7 @@ start:
     mov ds, ax
     mov es, ax
     mov ss, ax
+    mov fs, ax
     mov sp, RM_STACK                ; 16-bit SP: 0x78000 would truncate!
     sti
     cld
@@ -122,39 +123,41 @@ start:
     call unreal_mode               ; DS/ES/FS/GS/SS span 4 GiB now
 
     ; ---- handoff from stage 1 -------------------------------------------
-    mov eax, [0x500]
-    mov [CTX_LIN + CTX_part_start], eax
-    movzx eax, byte [0x504]
-    mov [CTX_LIN + CTX_drive], eax
+    a32 mov eax, [fs:0x500]
+    a32 mov [fs:CTX_LIN + CTX_part_start], eax
+    a32 movzx eax, byte [fs:0x504]
+    a32 mov [fs:CTX_LIN + CTX_drive], eax
     test eax, eax
     jz .floppy
-    mov dword [CTX_LIN + CTX_mode_floppy], 0
+    a32 mov dword [fs:CTX_LIN + CTX_mode_floppy], 0
     jmp .modedone
 .floppy:
-    mov dword [CTX_LIN + CTX_mode_floppy], 1
+    a32 mov dword [fs:CTX_LIN + CTX_mode_floppy], 1
 .modedone:
 
     ; ---- RTC wall clock --------------------------------------------------
     mov si, msg_rtc
     call puts
     mov ah, 0x02                    ; time: CH CL DH DL = h m s dst
+    call prepare_bios_ds
     int 0x1A
+    call restore_flat_ds
     jc .rtc_done                    ; carry first - xor clears CF
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax                      ; before the DS-relative ctx writes
-    mov [CTX_LIN + CTX_rtc_hour], ch
-    mov [CTX_LIN + CTX_rtc_minute], cl
-    mov [CTX_LIN + CTX_rtc_second], dh
-    mov [CTX_LIN + CTX_rtc_dst], dl
+    call restore_flat_ds
+    a32 mov [fs:CTX_LIN + CTX_rtc_hour], ch
+    a32 mov [fs:CTX_LIN + CTX_rtc_minute], cl
+    a32 mov [fs:CTX_LIN + CTX_rtc_second], dh
+    a32 mov [fs:CTX_LIN + CTX_rtc_dst], dl
     mov ah, 0x04                    ; date: CH CL DH DL = c y m d
+    call prepare_bios_ds
     int 0x1A
+    call restore_flat_ds
     jc .rtc_done
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
-    mov [CTX_LIN + CTX_rtc_century], ch
-    mov [CTX_LIN + CTX_rtc_year], cl
-    mov [CTX_LIN + CTX_rtc_month], dh
-    mov [CTX_LIN + CTX_rtc_day], dl
+    call restore_flat_ds
+    a32 mov [fs:CTX_LIN + CTX_rtc_century], ch
+    a32 mov [fs:CTX_LIN + CTX_rtc_year], cl
+    a32 mov [fs:CTX_LIN + CTX_rtc_month], dh
+    a32 mov [fs:CTX_LIN + CTX_rtc_day], dl
 .rtc_done:
 
     ; ---- E820 memory map -------------------------------------------------
@@ -166,7 +169,7 @@ start:
     mov si, msg_rsdp
     call puts
     call find_rsdp                  ; -> EAX = physical address or 0
-    mov [CTX_LIN + CTX_rsdp_addr], eax
+    a32 mov [fs:CTX_LIN + CTX_rsdp_addr], eax
 
     ; ---- VBE linear framebuffer --------------------------------------------
     mov si, msg_vbe
@@ -186,7 +189,7 @@ start:
     call puts
     cli
     call build_gdt_pages
-    lgdt [gdtr]
+    a32 lgdt [fs:gdtr]
     mov eax, cr0
     or eax, 1                       ; CR0.PE
     mov cr0, eax
@@ -232,7 +235,7 @@ pm32:
 ; ---------------------------------------------------------------------------
 BITS 64
 pm64:
-    mov ax, 0x20
+    mov ax, 0x10
     mov ds, ax
     mov es, ax
     mov ss, ax
@@ -258,17 +261,17 @@ unreal_mode:
     ; way back to real mode - a far jump to CS=0 while the cached CS still
     ; carries B=1 leaves QEMU decoding the 16-bit code as 32-bit
     ; instructions (observed live: `66 a1 0005` consumed 6 bytes).
-    mov dword [UGDT_LIN], 0
-    mov dword [UGDT_LIN + 4], 0
-    mov dword [UGDT_LIN + 8], 0xFFFF
-    mov dword [UGDT_LIN + 12], 0x00CF9A00       ; flat code32
-    mov dword [UGDT_LIN + 16], 0xFFFF
-    mov dword [UGDT_LIN + 20], 0x00CF9300       ; flat data
-    mov dword [UGDT_LIN + 24], 0xFFFF
-    mov dword [UGDT_LIN + 28], 0x00009A00       ; 16-bit code, D=0, base 0
-    mov word [ugdtr], 31
-    mov dword [ugdtr + 2], UGDT_LIN
-    lgdt [ugdtr]
+    a32 mov dword [fs:UGDT_LIN], 0
+    a32 mov dword [fs:UGDT_LIN + 4], 0
+    a32 mov dword [fs:UGDT_LIN + 8], 0xFFFF
+    a32 mov dword [fs:UGDT_LIN + 12], 0x00CF9A00       ; flat code32
+    a32 mov dword [fs:UGDT_LIN + 16], 0xFFFF
+    a32 mov dword [fs:UGDT_LIN + 20], 0x00CF9300       ; flat data
+    a32 mov dword [fs:UGDT_LIN + 24], 0xFFFF
+    a32 mov dword [fs:UGDT_LIN + 28], 0x00009A00       ; 16-bit code, D=0, base 0
+    a32 mov word [fs:ugdtr], 31
+    a32 mov dword [fs:ugdtr + 2], UGDT_LIN
+    a32 lgdt [fs:ugdtr]
     mov eax, cr0
     or eax, 1                       ; PE on, briefly
     mov cr0, eax
@@ -295,6 +298,9 @@ stub16:
     ; jump is the very next instruction and re-arms CS=0 immediately.
     jmp 0x0000:ureal
 ureal:
+    xor ax, ax
+    mov ds, ax
+    mov es, ax
     sti
     ret
 ; the segment registers keep their cached 4 GiB limits afterwards; every
@@ -307,7 +313,7 @@ ureal:
 ; own serial driver handles COM1 after hand-off)
 puts:                               ; SI = ASCIIZ (linear, < 0x10000)
 .l:
-    lodsb
+    fs lodsb
     test al, al
     jz .done
     call putc
@@ -321,50 +327,73 @@ putc:
     push ds
     mov bx, 0x0007
     mov ah, 0x0E
+    call prepare_bios_ds
     int 0x10
+    call restore_flat_ds
     pop ds
     pop ax
     pop bx
+    call restore_flat_ds
     ret
 
 ; ---- collect_e820 ------------------------------------------------------------
 ; the BIOS may clobber every register around int 15h: the buffer pointer
 ; and the continuation value live in memory and are rebuilt before every
 ; call, and DS is re-armed after each call (carry is consumed first).
+prepare_bios_ds:
+    push ax
+    mov ax, 0
+    mov ds, ax
+    mov fs, ax
+    mov gs, ax
+    pop ax
+    ret
+
+restore_flat_ds:
+    pushf
+    push eax
+    xor ax, ax
+    mov ds, ax
+    mov fs, ax
+    call unreal_mode
+    pop eax
+    popf
+    ret
+
 collect_e820:
     push es
     push di
     push ebx
-    mov word [e820_count], 0
-    mov dword [e820_ebx], 0         ; continuation value
-    mov word [e820_di], 0
+    a32 mov word [fs:e820_count], 0
+    a32 mov dword [fs:e820_ebx], 0         ; continuation value
+    a32 mov word [fs:e820_di], 0
 .loop:
     mov ax, E820_LIN >> 4           ; real segment for the BIOS call
     mov es, ax
-    mov di, [e820_di]
-    mov ebx, [e820_ebx]
+    a32 mov di, [fs:e820_di]
+    a32 mov ebx, [fs:e820_ebx]
     mov edx, 0x534D4150             ; 'SMAP'
     mov eax, 0xE820
     mov ecx, 24
+    call prepare_bios_ds
     int 0x15
+    call restore_flat_ds
     jc .done
     cmp eax, 0x534D4150
     jne .done
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
-    mov [e820_ebx], ebx             ; save the continuation FIRST
-    inc word [e820_count]
-    cmp word [e820_count], 128
+    call restore_flat_ds
+    a32 mov [fs:e820_ebx], ebx             ; save the continuation FIRST
+    a32 inc word [fs:e820_count]
+    a32 cmp word [fs:e820_count], 128
     jae .done
-    add word [e820_di], 24
-    cmp dword [e820_ebx], 0
+    a32 add word [fs:e820_di], 24
+    a32 cmp dword [fs:e820_ebx], 0
     jne .loop
 .done:
-    mov ax, 0x10                     ; callers rely on the FLAT DS
-    mov ds, ax
-    movzx eax, word [e820_count]
-    mov [CTX_LIN + CTX_e820_count], eax
-    mov dword [CTX_LIN + CTX_e820_addr], E820_LIN
+    call restore_flat_ds
+    a32 movzx eax, word [fs:e820_count]
+    a32 mov [fs:CTX_LIN + CTX_e820_count], eax
+    a32 mov dword [fs:CTX_LIN + CTX_e820_addr], E820_LIN
     pop ebx
     pop di
     pop es
@@ -379,7 +408,7 @@ find_rsdp:
     push edx
     push esi
 
-    movzx eax, word [0x40E]         ; EBDA segment (may be 0)
+    a32 movzx eax, word [fs:0x40E]         ; EBDA segment (may be 0)
     test eax, eax
     jz .noebda
     shl eax, 4                      ; physical base
@@ -412,16 +441,16 @@ rsdp_scan:
     jz .nf
     cmp esi, 0x100000
     jae .nf
-    cmp dword [esi], 0x52535444     ; "RSD "
+    a32 cmp dword [fs:esi], 0x20445352
     jne .next
-    cmp dword [esi+4], 0x54525420   ; " PTR"
+    a32 cmp dword [fs:esi+4], 0x20525450
     jne .next
     ; checksum: bytes 0..19 must sum to 0
     xor ebx, ebx
     xor edx, edx
     mov ecx, 20
 .chk:
-    movzx eax, byte [esi+ebx]
+    a32 movzx eax, byte [fs:esi+ebx]
     add edx, eax
     inc ebx
     dec ecx
@@ -455,23 +484,24 @@ vbe_setup:
     mov es, ax
     xor di, di
     mov ax, 0x4F00
+    call prepare_bios_ds
     int 0x10
+    call restore_flat_ds
     cmp al, 0x4F
     jne .fail
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
-    cmp dword [VBEINFO_LIN], 0x41534556   ; 'VESA'
+    call restore_flat_ds
+    a32 cmp dword [fs:VBEINFO_LIN], 0x41534556   ; 'VESA'
     jne .fail
 
-    mov word [best_rank], 0
-    mov word [best_mode], 0
-    movzx esi, word [VBEINFO_LIN + 14]    ; mode list offset
-    movzx eax, word [VBEINFO_LIN + 16]    ; mode list segment
+    a32 mov word [fs:best_rank], 0
+    a32 mov word [fs:best_mode], 0
+    a32 movzx esi, word [fs:VBEINFO_LIN + 14]    ; mode list offset
+    a32 movzx eax, word [fs:VBEINFO_LIN + 16]    ; mode list segment
     shl eax, 4
     add esi, eax                          ; linear list pointer
 
 .scanmodes:
-    movzx ecx, word [esi]
+    a32 movzx ecx, word [fs:esi]
     cmp ecx, 0xFFFF
     je .scanend
     add esi, 2
@@ -481,21 +511,22 @@ vbe_setup:
     mov es, ax
     xor di, di
     mov ax, 0x4F01
+    call prepare_bios_ds
     int 0x10
+    call restore_flat_ds
     cmp al, 0x4F
     jne .restore
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
-    test byte [VBEMODE_LIN], 1           ; mode supported
+    call restore_flat_ds
+    a32 test byte [fs:VBEMODE_LIN], 1           ; mode supported
     jz .restore
-    test byte [VBEMODE_LIN], 0x10        ; graphics mode
+    a32 test byte [fs:VBEMODE_LIN], 0x10        ; graphics mode
     jz .restore
-    test byte [VBEMODE_LIN], 0x80        ; linear framebuffer available
+    a32 test byte [fs:VBEMODE_LIN], 0x80        ; linear framebuffer available
     jz .restore
-    cmp byte [VBEMODE_LIN + 25], 32      ; 32 bpp
+    a32 cmp byte [fs:VBEMODE_LIN + 25], 32      ; 32 bpp
     jne .restore
-    movzx eax, word [VBEMODE_LIN + 18]   ; XRes
-    movzx ebx, word [VBEMODE_LIN + 20]   ; YRes
+    a32 movzx eax, word [fs:VBEMODE_LIN + 18]   ; XRes
+    a32 movzx ebx, word [fs:VBEMODE_LIN + 20]   ; YRes
     xor ebp, ebp
     cmp eax, 1024
     jne .try800
@@ -517,61 +548,63 @@ vbe_setup:
     jne .restore
     mov ebp, 1
 .rank:
-    movzx eax, word [best_rank]
+    a32 movzx eax, word [fs:best_rank]
     cmp ebp, eax
     jbe .restore
-    mov [best_rank], bp
-    mov [best_mode], cx
-    mov ax, [VBEMODE_LIN + 16]           ; BytesPerScanLine
-    mov [best_pitch], ax
-    mov eax, [VBEMODE_LIN + 40]          ; PhysBasePtr
-    mov [best_fb], eax
+    a32 mov [fs:best_rank], bp
+    a32 mov [fs:best_mode], cx
+    a32 mov ax, [fs:VBEMODE_LIN + 16]           ; BytesPerScanLine
+    a32 mov [fs:best_pitch], ax
+    a32 mov eax, [fs:VBEMODE_LIN + 40]          ; PhysBasePtr
+    a32 mov [fs:best_fb], eax
 .restore:
     pop esi
     jmp .scanmodes
 .scanend:
-    cmp word [best_mode], 0
+    a32 cmp word [fs:best_mode], 0
     je .fail
 
     ; set the mode with the LFB flag (bit 14)
-    mov cx, [best_mode]
-    or cx, 0x4000
+    a32 mov bx, [fs:best_mode]
+    or bx, 0x4000
     mov ax, 0x4F02
+    call prepare_bios_ds
     int 0x10
+    call restore_flat_ds
     cmp al, 0x4F
     jne .fail
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
+    call restore_flat_ds
 
     ; re-fetch the mode info for the chosen mode
     mov ax, VBEMODE_LIN >> 4
     mov es, ax
     xor di, di
-    mov cx, [best_mode]
+    a32 mov cx, [fs:best_mode]
     and cx, 0x3FFF
     mov ax, 0x4F01
+    call prepare_bios_ds
     int 0x10
+    call restore_flat_ds
     cmp al, 0x4F
     jne .fail
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
+    call restore_flat_ds
 
-    mov dword [CTX_LIN + CTX_vbe_ok], 1
-    mov eax, [VBEMODE_LIN + 40]
-    mov [CTX_LIN + CTX_fb_addr], eax
-    movzx eax, word [VBEMODE_LIN + 16]
-    mov [CTX_LIN + CTX_fb_pitch], eax
-    movzx eax, word [VBEMODE_LIN + 18]
-    mov [CTX_LIN + CTX_fb_w], eax
-    movzx eax, word [VBEMODE_LIN + 20]
-    mov [CTX_LIN + CTX_fb_h], eax
+    a32 mov dword [fs:CTX_LIN + CTX_vbe_ok], 1
+    a32 mov eax, [fs:VBEMODE_LIN + 40]
+    a32 mov [fs:CTX_LIN + CTX_fb_addr], eax
+    a32 movzx eax, word [fs:VBEMODE_LIN + 16]
+    a32 mov [fs:CTX_LIN + CTX_fb_pitch], eax
+    a32 movzx eax, word [fs:VBEMODE_LIN + 18]
+    a32 mov [fs:CTX_LIN + CTX_fb_w], eax
+    a32 movzx eax, word [fs:VBEMODE_LIN + 20]
+    a32 mov [fs:CTX_LIN + CTX_fb_h], eax
 
     mov si, msg_vbe_ok
     call puts
     clc
     jmp .out
 .fail:
-    mov dword [CTX_LIN + CTX_vbe_ok], 0
+    a32 mov dword [fs:CTX_LIN + CTX_vbe_ok], 0
     mov si, msg_vbe_fail
     call puts
     stc
@@ -586,16 +619,16 @@ cpuid_fill:
     pusha
     mov eax, 0
     cpuid
-    mov [CTX_LIN + CTX_vendor], ebx
-    mov [CTX_LIN + CTX_vendor + 4], edx
-    mov [CTX_LIN + CTX_vendor + 8], ecx
-    mov dword [CTX_LIN + CTX_vendor + 12], 0
+    a32 mov [fs:CTX_LIN + CTX_vendor], ebx
+    a32 mov [fs:CTX_LIN + CTX_vendor + 4], edx
+    a32 mov [fs:CTX_LIN + CTX_vendor + 8], ecx
+    a32 mov dword [fs:CTX_LIN + CTX_vendor + 12], 0
 
     mov eax, 1
     cpuid
-    mov [CTX_LIN + CTX_feat_edx1], edx
-    mov [CTX_LIN + CTX_feat_ecx1], ecx
-    mov [CTX_LIN + CTX_cpuid1_eax], eax
+    a32 mov [fs:CTX_LIN + CTX_feat_edx1], edx
+    a32 mov [fs:CTX_LIN + CTX_feat_ecx1], ecx
+    a32 mov [fs:CTX_LIN + CTX_cpuid1_eax], eax
 
     xor ecx, ecx
     mov eax, 0xB                    ; x2APIC/HT topology leaf
@@ -611,27 +644,26 @@ cpuid_fill:
     jnz .haveB
     mov ebx, 1
 .haveB:
-    mov [CTX_LIN + CTX_logical], ebx
+    a32 mov [fs:CTX_LIN + CTX_logical], ebx
 
     mov eax, 0x80000001
     cpuid
-    mov [CTX_LIN + CTX_feat_edx81], edx
+    a32 mov [fs:CTX_LIN + CTX_feat_edx81], edx
 
     mov edi, CTX_LIN + CTX_brand
     mov esi, 0x80000002
-    mov ecx, 3
 .brand:
     mov eax, esi
     cpuid
-    mov [edi], eax
-    mov [edi+4], ebx
-    mov [edi+8], ecx
-    mov [edi+12], edx
+    a32 mov [fs:edi], eax
+    a32 mov [fs:edi+4], ebx
+    a32 mov [fs:edi+8], ecx
+    a32 mov [fs:edi+12], edx
     add edi, 16
     inc esi
-    dec ecx
-    jnz .brand
-    mov byte [edi], 0
+    cmp esi, 0x80000005
+    jb .brand
+    a32 mov byte [fs:edi], 0
     popa
     ret
 
@@ -658,47 +690,53 @@ read_lba:
     push ebx
     push edx
     push es
-    mov [rlba_count], ecx
-    cmp dword [CTX_LIN + CTX_mode_floppy], 0
+    a32 mov [fs:rlba_count], ecx
+    a32 cmp dword [fs:CTX_LIN + CTX_mode_floppy], 0
     jne .floppy
 
     ; ---------------- disk mode (extended reads) ------------------------
 .disk:
-    mov eax, [rlba_count]
+    a32 mov eax, [fs:rlba_count]
     cmp eax, 32
     jbe .dcount
     mov eax, 32
 .dcount:
-    mov [rlba_tmp], eax
-    mov [dap+2], ax                 ; sector count
+    a32 mov [fs:rlba_tmp], eax
+    a32 mov [fs:dap+2], ax                 ; sector count
     ; destination seg:off = dst_seg + dst_delta/16 (delta is 512-aligned)
-    mov eax, [dst_delta]
+    a32 mov eax, [fs:dst_delta]
     shr eax, 4
-    add ax, [dst_seg]
-    mov [dap+6], ax
-    mov word [dap+4], 0             ; offset (dests are 4 KiB aligned)
-    mov eax, [rsp_lba]
-    mov [dap+8], eax
-    mov dword [dap+12], 0
+    a32 add ax, [fs:dst_seg]
+    a32 mov [fs:dap+6], ax
+    a32 mov word [fs:dap+4], 0             ; offset (dests are 4 KiB aligned)
+    a32 mov eax, [fs:rsp_lba]
+    a32 mov [fs:dap+8], eax
+    a32 mov dword [fs:dap+12], 0
     mov ah, 0x42
-    mov dl, [CTX_LIN + CTX_drive]
-    int 0x13
-    jnc .dadv
-    mov ax, 0x10                     ; re-arm the FLAT data selector
+    a32 mov dl, [fs:CTX_LIN + CTX_drive]
+    mov si, dap
+    push ds
+    push ax
+    xor ax, ax
     mov ds, ax
+    pop ax
+    call prepare_bios_ds
+    int 0x13
+    pop ds
+    jnc .dadv
+    call restore_flat_ds
     mov si, msg_readfail
     call puts
     jmp .ok
 .dadv:
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
-    movzx eax, word [dap+2]
-    add [rsp_lba], eax              ; advance by what really transferred
+    call restore_flat_ds
+    a32 movzx eax, word [fs:dap+2]
+    a32 add [fs:rsp_lba], eax              ; advance by what really transferred
     shl eax, 9                      ; bytes = sectors * 512
-    add [dst_delta], eax
-    mov eax, [rlba_count]
-    sub eax, [rlba_tmp]
-    mov [rlba_count], eax
+    a32 add [fs:dst_delta], eax
+    a32 mov eax, [fs:rlba_count]
+    a32 sub eax, [fs:rlba_tmp]
+    a32 mov [fs:rlba_count], eax
     test eax, eax
     jg .disk
     jmp .ok
@@ -706,16 +744,16 @@ read_lba:
     ; ---------------- floppy mode (CHS reads) ----------------------------
 .floppy:
 .floop:
-    cmp dword [rlba_count], 0
+    a32 cmp dword [fs:rlba_count], 0
     je .ok
     ; current destination segment = dst_seg + dst_delta / 16
-    mov ebx, [dst_delta]
+    a32 mov ebx, [fs:dst_delta]
     shr ebx, 4
-    mov ax, [dst_seg]
+    a32 mov ax, [fs:dst_seg]
     add ax, bx                      ; ax = base_seg + delta/16
     mov es, ax
     ; CHS translate: C = LBA/72, H = (LBA/36)%2, S = LBA%36 + 1
-    mov eax, [rsp_lba]
+    a32 mov eax, [fs:rsp_lba]
     xor edx, edx
     mov ebx, FLP_SPT * FLP_HEADS
     div ebx                         ; EAX = cylinder, EDX = remainder
@@ -729,38 +767,38 @@ read_lba:
     mov cl, dl                      ; sector (1-based)
     pop eax
     mov ch, al                      ; cylinder (< 80 fits in 8 bits)
-    mov dl, [CTX_LIN + CTX_drive]
+    a32 mov dl, [fs:CTX_LIN + CTX_drive]
     xor bx, bx
     mov al, 1
     mov ah, 0x02
+    call prepare_bios_ds
     int 0x13
     jnc .fadv
     xor ah, ah                      ; reset + one retry
+    call prepare_bios_ds
     int 0x13
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
-    mov dl, [CTX_LIN + CTX_drive]
-    mov ebx, [dst_delta]
+    call restore_flat_ds
+    a32 mov dl, [fs:CTX_LIN + CTX_drive]
+    a32 mov ebx, [fs:dst_delta]
     shr ebx, 4
-    mov ax, [dst_seg]
+    a32 mov ax, [fs:dst_seg]
     add ax, bx
     mov es, ax
     xor bx, bx
     mov al, 1
     mov ah, 0x02
+    call prepare_bios_ds
     int 0x13
     jnc .fadv
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
+    call restore_flat_ds
     mov si, msg_readfail
     call puts
     jmp .ok
 .fadv:
-    mov ax, 0x10                     ; re-arm the FLAT data selector
-    mov ds, ax
-    add dword [dst_delta], 512
-    inc dword [rsp_lba]
-    dec dword [rlba_count]
+    call restore_flat_ds
+    a32 add dword [fs:dst_delta], 512
+    a32 inc dword [fs:rsp_lba]
+    a32 dec dword [fs:rlba_count]
     jmp .floop
 .ok:
     pop es
@@ -777,25 +815,26 @@ fat_entry:
     push ecx
     push edx
     push es
-    mov eax, ecx
+    movzx eax, cx
     shl eax, 1                      ; FAT byte offset = cluster * 2
     xor edx, edx
     mov ebx, 512
     div ebx                         ; EAX = sector delta, EDX = byte offset
     mov ecx, eax                    ; sector delta within the FAT
-    mov eax, [fat_lba]
+    a32 mov eax, [fs:fat_lba]
     add eax, ecx                    ; sector LBA
-    mov [fat_want], eax
-    cmp eax, [fat_cached]
+    a32 mov [fs:fat_want], eax
+    a32 cmp eax, [fs:fat_cached]
     je .cached
     mov ecx, 1
-    mov word [dst_seg], FATTMP_LIN >> 4
-    mov dword [dst_delta], 0
+    a32 mov word [fs:dst_seg], FATTMP_LIN >> 4
+    a32 mov dword [fs:dst_delta], 0
+    a32 mov [fs:rsp_lba], eax
     call read_lba
-    mov eax, [fat_want]
-    mov [fat_cached], eax
+    a32 mov eax, [fs:fat_want]
+    a32 mov [fs:fat_cached], eax
 .cached:
-    mov eax, [FATTMP_LIN + edx]     ; next cluster word
+    a32 mov eax, [fs:FATTMP_LIN + edx]     ; next cluster word
     pop es
     pop edx
     pop ecx
@@ -808,50 +847,88 @@ fat_want    dd 0
 ; result: [chain_size] = bytes read
 chain_size   dd 0
 chain_base   dd 0
+chain_limit  dd 0
 cur_cluster  dw 0
 chain_guard  dw 0
 
 read_chain:
     push ecx
     push ebx
-    mov dword [chain_size], 0
-    mov [chain_base], ebx
-    mov [cur_cluster], cx
-    mov word [chain_guard], 0
+    a32 mov dword [fs:chain_size], 0
+    a32 mov [fs:chain_base], ebx
+    mov eax, 0x1000
+    cmp ebx, BOOTX64_LIN
+    jne .not_efi
+    mov eax, 0x10000
+.not_efi:
+    cmp ebx, KERNEL_LIN
+    jne .not_kernel
+    mov eax, 0x18000
+.not_kernel:
+    cmp ebx, STAGE2_LIN
+    jb .limit_ready
+    mov eax, 0x4000
+.limit_ready:
+    a32 mov [fs:chain_limit], eax
+    a32 mov [fs:cur_cluster], cx
+    a32 mov word [fs:chain_guard], 0
 .loop:
     ; destination segment for this cluster
-    mov eax, [chain_base]
-    add eax, [chain_size]
+    a32 mov eax, [fs:vbs_spc]
+    shl eax, 9
+    a32 add eax, [fs:chain_size]
+    jc .invalid
+    a32 cmp eax, [fs:chain_limit]
+    ja .invalid
+    a32 mov eax, [fs:chain_base]
+    a32 add eax, [fs:chain_size]
     shr eax, 4
-    mov [dst_seg], ax
-    mov dword [dst_delta], 0
+    a32 mov [fs:dst_seg], ax
+    a32 mov dword [fs:dst_delta], 0
     ; LBA = data_start + (cluster - 2) * spc
-    movzx eax, word [cur_cluster]
+    a32 movzx eax, word [fs:cur_cluster]
     dec eax
     dec eax
-    mul dword [vbs_spc]
-    add eax, [data_start]
-    mov [rsp_lba], eax
-    mov ecx, [vbs_spc]
+    a32 mul dword [fs:vbs_spc]
+    a32 add eax, [fs:data_start]
+    a32 mov [fs:rsp_lba], eax
+    a32 mov ecx, [fs:vbs_spc]
     call read_lba
-    mov eax, [vbs_spc]
+    a32 mov eax, [fs:vbs_spc]
     shl eax, 9                      ; bytes read
-    add [chain_size], eax
+    a32 add [fs:chain_size], eax
     ; follow the FAT chain
-    mov cx, [cur_cluster]
+    a32 mov cx, [fs:cur_cluster]
     call fat_entry
     cmp ax, 0xFFF8
     jae .end
     cmp ax, 2
     jb .end
-    mov [cur_cluster], ax
-    inc word [chain_guard]
-    cmp word [chain_guard], 16384   ; 8 MB safety cap
+    a32 mov [fs:cur_cluster], ax
+    a32 inc word [fs:chain_guard]
+    a32 cmp word [fs:chain_guard], 16384   ; 8 MB safety cap
     jb .loop
 .end:
+    a32 cmp dword [fs:chain_base], ROOTDIR_LIN
+    jb .file_size
+    a32 cmp dword [fs:chain_base], STAGE2_LIN
+    jb .return
+.file_size:
+    a32 mov eax, [fs:found_size]
+    a32 cmp eax, [fs:chain_size]
+    ja .invalid
+    a32 mov [fs:chain_size], eax
+.return:
     pop ebx
     pop ecx
     ret
+.invalid:
+    mov si, msg_readfail
+    call puts
+    cli
+.halt:
+    hlt
+    jmp .halt
 
 ; ---- find_entry: scan a directory buffer for an 11-byte name ----------------
 ; ESI = dir buffer (linear), ECX = entries to scan, EDI = name (linear).
@@ -868,25 +945,25 @@ find_entry:
 .loop:
     test ecx, ecx
     jz .nf
-    cmp byte [esi], 0               ; end-of-directory marker
+    a32 cmp byte [fs:esi], 0               ; end-of-directory marker
     je .nf
     mov ebx, esi
     mov edx, 11
 .cmp:
-    mov al, [ebx]
-    cmp al, [edi]
+    a32 mov al, [fs:ebx]
+    a32 cmp al, [fs:edi]
     jne .next
     inc ebx
     inc edi
     dec edx
     jnz .cmp
-    mov eax, [esi+26]               ; first cluster (low word)
+    a32 mov eax, [fs:esi+26]               ; first cluster (low word)
     and eax, 0xFFFF
-    mov edx, [esi+28]               ; file size
-    mov [found_size], edx
+    a32 mov edx, [fs:esi+28]               ; file size
+    a32 mov [fs:found_size], edx
     jmp .out
 .next:
-    mov edi, [scan_name_ptr]        ; rewind the name pointer
+    a32 mov edi, [fs:scan_name_ptr]        ; rewind the name pointer
     add esi, 32
     dec ecx
     jmp .loop
@@ -928,58 +1005,58 @@ volume_read:
     push ecx
 
     ; read the volume boot sector
-    mov eax, [CTX_LIN + CTX_part_start]
+    a32 mov eax, [fs:CTX_LIN + CTX_part_start]
     mov ecx, 1
-    mov word [dst_seg], VBS_LIN >> 4
-    mov dword [dst_delta], 0
-    mov [rsp_lba], eax
+    a32 mov word [fs:dst_seg], VBS_LIN >> 4
+    a32 mov dword [fs:dst_delta], 0
+    a32 mov [fs:rsp_lba], eax
     call read_lba
 
     ; parse the BPB
-    movzx eax, byte [VBS_LIN + 13]
-    mov [vbs_spc], eax
-    movzx eax, word [VBS_LIN + 14]
-    mov [vbs_reserved], eax
-    movzx eax, byte [VBS_LIN + 16]
-    mov [vbs_fats], eax
-    movzx eax, word [VBS_LIN + 17]
-    mov [vbs_rootent], eax
-    movzx eax, word [VBS_LIN + 22]
-    mov [vbs_fatsz], eax
+    a32 movzx eax, byte [fs:VBS_LIN + 13]
+    a32 mov [fs:vbs_spc], eax
+    a32 movzx eax, word [fs:VBS_LIN + 14]
+    a32 mov [fs:vbs_reserved], eax
+    a32 movzx eax, byte [fs:VBS_LIN + 16]
+    a32 mov [fs:vbs_fats], eax
+    a32 movzx eax, word [fs:VBS_LIN + 17]
+    a32 mov [fs:vbs_rootent], eax
+    a32 movzx eax, word [fs:VBS_LIN + 22]
+    a32 mov [fs:vbs_fatsz], eax
 
     ; layout:
     ;   fat_lba    = part_start + reserved
     ;   root_lba   = fat_lba + fats * fatsz
     ;   data_start = root_lba + root sectors
-    mov eax, [CTX_LIN + CTX_part_start]
-    add eax, [vbs_reserved]
-    mov [fat_lba], eax
-    mov dword [fat_cached], 0xFFFFFFFF
-    mov eax, [vbs_fats]
-    mul dword [vbs_fatsz]
-    add eax, [fat_lba]
-    mov [root_lba], eax
-    mov eax, [vbs_rootent]
+    a32 mov eax, [fs:CTX_LIN + CTX_part_start]
+    a32 add eax, [fs:vbs_reserved]
+    a32 mov [fs:fat_lba], eax
+    a32 mov dword [fs:fat_cached], 0xFFFFFFFF
+    a32 mov eax, [fs:vbs_fats]
+    a32 mul dword [fs:vbs_fatsz]
+    a32 add eax, [fs:fat_lba]
+    a32 mov [fs:root_lba], eax
+    a32 mov eax, [fs:vbs_rootent]
     shl eax, 5
     add eax, 511
     shr eax, 9
-    mov [root_sec], eax
-    add eax, [root_lba]
-    mov [data_start], eax
+    a32 mov [fs:root_sec], eax
+    a32 add eax, [fs:root_lba]
+    a32 mov [fs:data_start], eax
 
     ; read the root directory
-    mov eax, [root_lba]
-    mov ecx, [root_sec]
-    mov word [dst_seg], ROOTDIR_LIN >> 4
-    mov dword [dst_delta], 0
-    mov [rsp_lba], eax
+    a32 mov eax, [fs:root_lba]
+    a32 mov ecx, [fs:root_sec]
+    a32 mov word [fs:dst_seg], ROOTDIR_LIN >> 4
+    a32 mov dword [fs:dst_delta], 0
+    a32 mov [fs:rsp_lba], eax
     call read_lba
 
     ; EFI directory: root -> "EFI        "
     mov esi, ROOTDIR_LIN
     mov ecx, 512
     mov edi, name_efi
-    mov [scan_name_ptr], edi
+    a32 mov [fs:scan_name_ptr], edi
     call find_entry
     test eax, eax
     jz .done
@@ -991,7 +1068,7 @@ volume_read:
     mov esi, EFIDIR_LIN
     mov ecx, 128
     mov edi, name_boot
-    mov [scan_name_ptr], edi
+    a32 mov [fs:scan_name_ptr], edi
     call find_entry
     test eax, eax
     jz .done
@@ -1003,65 +1080,65 @@ volume_read:
     mov esi, BOOTDIR_LIN
     mov ecx, 128
     mov edi, name_bootx64
-    mov [scan_name_ptr], edi
+    a32 mov [fs:scan_name_ptr], edi
     call find_entry
     test eax, eax
     jz .no_bootx64
     mov cx, ax
     mov ebx, BOOTX64_LIN
     call read_chain
-    mov dword [CTX_LIN + CTX_bootx64_addr], BOOTX64_LIN
-    mov eax, [chain_size]
-    mov [CTX_LIN + CTX_bootx64_size], eax
-    or dword [CTX_LIN + CTX_files_present], FLG_BOOTX64
+    a32 mov dword [fs:CTX_LIN + CTX_bootx64_addr], BOOTX64_LIN
+    a32 mov eax, [fs:chain_size]
+    a32 mov [fs:CTX_LIN + CTX_bootx64_size], eax
+    a32 or dword [fs:CTX_LIN + CTX_files_present], FLG_BOOTX64
 .no_bootx64:
 
     mov esi, BOOTDIR_LIN
     mov ecx, 128
     mov edi, name_kernel
-    mov [scan_name_ptr], edi
+    a32 mov [fs:scan_name_ptr], edi
     call find_entry
     test eax, eax
     jz .no_kernel
     mov cx, ax
     mov ebx, KERNEL_LIN
     call read_chain
-    mov dword [CTX_LIN + CTX_kernel_addr], KERNEL_LIN
-    mov eax, [chain_size]
-    mov [CTX_LIN + CTX_kernel_size], eax
-    or dword [CTX_LIN + CTX_files_present], FLG_KERNEL
+    a32 mov dword [fs:CTX_LIN + CTX_kernel_addr], KERNEL_LIN
+    a32 mov eax, [fs:chain_size]
+    a32 mov [fs:CTX_LIN + CTX_kernel_size], eax
+    a32 or dword [fs:CTX_LIN + CTX_files_present], FLG_KERNEL
 .no_kernel:
 
     mov esi, BOOTDIR_LIN
     mov ecx, 128
     mov edi, name_stage2
-    mov [scan_name_ptr], edi
+    a32 mov [fs:scan_name_ptr], edi
     call find_entry
     test eax, eax
     jz .no_stage2
     mov cx, ax
     mov ebx, STAGE2_LIN
     call read_chain
-    mov dword [CTX_LIN + CTX_stage2_addr], STAGE2_LIN
-    mov eax, [chain_size]
-    mov [CTX_LIN + CTX_stage2_size], eax
-    or dword [CTX_LIN + CTX_files_present], FLG_STAGE2
+    a32 mov dword [fs:CTX_LIN + CTX_stage2_addr], STAGE2_LIN
+    a32 mov eax, [fs:chain_size]
+    a32 mov [fs:CTX_LIN + CTX_stage2_size], eax
+    a32 or dword [fs:CTX_LIN + CTX_files_present], FLG_STAGE2
 .no_stage2:
 
     mov esi, BOOTDIR_LIN
     mov ecx, 128
     mov edi, name_mbrcode
-    mov [scan_name_ptr], edi
+    a32 mov [fs:scan_name_ptr], edi
     call find_entry
     test eax, eax
     jz .no_mbrcode
     mov cx, ax
     mov ebx, MBRCODE_LIN
     call read_chain
-    mov dword [CTX_LIN + CTX_mbrcode_addr], MBRCODE_LIN
-    mov eax, [chain_size]
-    mov [CTX_LIN + CTX_mbrcode_size], eax
-    or dword [CTX_LIN + CTX_files_present], FLG_MBRCODE
+    a32 mov dword [fs:CTX_LIN + CTX_mbrcode_addr], MBRCODE_LIN
+    a32 mov eax, [fs:chain_size]
+    a32 mov [fs:CTX_LIN + CTX_mbrcode_size], eax
+    a32 or dword [fs:CTX_LIN + CTX_files_present], FLG_MBRCODE
 .no_mbrcode:
 
     mov si, msg_volume_ok
@@ -1081,6 +1158,9 @@ build_gdt_pages:
     mov ax, GDT_LIN >> 4
     mov es, ax
     xor di, di
+    xor eax, eax
+    stosd
+    stosd
     mov eax, 0x0000FFFF
     stosd                           ; entry 1 low: limit low, base low = 0
     mov eax, 0x00CF9A00
@@ -1093,8 +1173,8 @@ build_gdt_pages:
     stosd                           ; entry 3 low: code64
     mov eax, 0x00A09B00
     stosd                           ; entry 3 high: code64, L-bit
-    mov word [gdtr], 31
-    mov dword [gdtr + 2], GDT_LIN
+    a32 mov word [fs:gdtr], 31
+    a32 mov dword [fs:gdtr + 2], GDT_LIN
 
     ; zero PML4 + PDP (8 KiB)
     mov ax, PML4_LIN >> 4
@@ -1114,7 +1194,7 @@ build_gdt_pages:
     test edx, 1 << 26
     jz .two_mb
     ; ---- 1 GB pages ------------------------------------------------------
-    mov dword [PML4_LIN], PDP_LIN | 0x03      ; PML4[0] -> PDP
+    a32 mov dword [fs:PML4_LIN], PDP_LIN | 0x03      ; PML4[0] -> PDP
     mov ax, PDP_LIN >> 4
     mov es, ax
     xor di, di
@@ -1122,13 +1202,17 @@ build_gdt_pages:
     mov ecx, 4
 .gb:
     stosd
+    push eax
+    xor eax, eax
+    stosd
+    pop eax
     add eax, 0x40000000
     dec ecx
     jnz .gb
     jmp .pdone
 .two_mb:
     ; ---- 2 MB pages ------------------------------------------------------
-    mov dword [PML4_LIN], PDP_LIN | 0x03
+    a32 mov dword [fs:PML4_LIN], PDP_LIN | 0x03
     mov ax, PDP_LIN >> 4
     mov es, ax
     xor di, di
@@ -1136,6 +1220,10 @@ build_gdt_pages:
     mov ecx, 4
 .pdp:
     stosd
+    push eax
+    xor eax, eax
+    stosd
+    pop eax
     add eax, 0x1000
     dec ecx
     jnz .pdp
@@ -1151,11 +1239,15 @@ build_gdt_pages:
     mov dx, 512
 .pd_ent:
     stosd
+    push eax
+    xor eax, eax
+    stosd
+    pop eax
     add eax, 0x200000
     dec dx
     jnz .pd_ent
     add esi, 0x40000000
-    inc bx
+    add bx, 0x100
     dec ecx
     jnz .pd_gb
 .pdone:
@@ -1181,8 +1273,8 @@ msg_readfail db "[bios] read error on boot volume", 13, 10, 0
 name_efi     db "EFI        ", 0
 name_boot    db "BOOT       ", 0
 name_bootx64 db "BOOTX64 EFI", 0
-name_kernel  db "KERNEL ELF", 0
-name_stage2  db "STAGE2 BIN", 0
+name_kernel  db "KERNEL  ELF", 0
+name_stage2  db "STAGE2  BIN", 0
 name_mbrcode db "MBRCODE BIN", 0
 
 ; unreal-mode GDT (built at UGDT_LIN by unreal_mode before use)

@@ -9,5 +9,5 @@ isoroot/
 *.swp
 *~
 .DS_Store
-test/harddisk.img
+test/
 __pycache__/

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - ATA/ATAPI disk driver (PIO mode).
+ * JarOS 0.4.1 - ATA/ATAPI disk driver (PIO mode).
  */
 #include "ata.h"
 #include "serial.h"
@@ -205,9 +205,10 @@ static int detect_slot(int idx, int primary, int master,
         d->sectors = 1;    /* degenerate but present */
 
     /* sector size: word 106 bit 12 = has multiple sizes; word 117/118 */
-    if ((d->identify[106] & 0x4000) && (d->identify[106] & 0x2000)) {
+    if ((d->identify[106] & 0xC000) == 0x4000 &&
+        (d->identify[106] & 0x1000)) {
         uint32_t logical = ((uint32_t)d->identify[117] |
-                            ((uint32_t)d->identify[118] << 16));
+                            ((uint32_t)d->identify[118] << 16)) * 2;
         if (logical >= 512 && logical <= 4096)
             d->sector_size = logical;
     }
@@ -222,8 +223,8 @@ int ata_probe(void)
         return disk_count;
 
     disk_count = 0;
-    for (unsigned i = 0; i < sizeof(disks) / sizeof(disks[0]) / 2; i++)
-        ((uint64_t *)disks)[i] = 0;
+    for (unsigned i = 0; i < sizeof(disks); i++)
+        ((uint8_t *)disks)[i] = 0;
 
     /* primary master, primary slave, secondary master, secondary slave */
     if (detect_slot(disk_count, 1, 1, 0x1F0, 0x3F6) && disks[disk_count].present)
@@ -278,8 +279,10 @@ static int pio_data_io(struct ata_disk *d, void *buf, int count, int write)
 static int issue_lba(struct ata_disk *d, uint64_t lba, int count,
                      uint8_t cmd28, uint8_t cmd48)
 {
-    uint64_t end = lba + (count > 0 ? count : 1);
-    int lba48 = end > 0x0FFFFFFF;
+    uint64_t end = lba + (uint64_t)count;
+    int lba48 = end > (1ULL << 28);
+    if (lba48 && (!(d->identify[83] & (1 << 10)) || end > (1ULL << 48)))
+        return -1;
 
     /* wait for the controller to accept a new command */
     if (wait_not_busy(d, 100))
@@ -312,7 +315,9 @@ static int issue_lba(struct ata_disk *d, uint64_t lba, int count,
 
 int ata_read(struct ata_disk *d, uint64_t lba, void *buf, int count)
 {
-    if (!d->present || d->atapi || count < 1)
+    if (!d || !buf || !d->present || d->atapi || d->sector_size != 512 ||
+        count < 1 || count > 255 || lba >= d->sectors ||
+        (uint64_t)count > d->sectors - lba)
         return -1;
     if (issue_lba(d, lba, count, CMD_READ_PIO28, CMD_READ_PIO48) < 0)
         return -1;
@@ -321,7 +326,9 @@ int ata_read(struct ata_disk *d, uint64_t lba, void *buf, int count)
 
 int ata_write(struct ata_disk *d, uint64_t lba, const void *buf, int count)
 {
-    if (!d->present || d->atapi || count < 1)
+    if (!d || !buf || !d->present || d->atapi || d->sector_size != 512 ||
+        count < 1 || count > 255 || lba >= d->sectors ||
+        (uint64_t)count > d->sectors - lba)
         return -1;
     if (issue_lba(d, lba, count, CMD_WRITE_PIO28, CMD_WRITE_PIO48) < 0)
         return -1;
@@ -330,9 +337,11 @@ int ata_write(struct ata_disk *d, uint64_t lba, const void *buf, int count)
 
 int ata_flush(struct ata_disk *d)
 {
-    if (!d->present || d->atapi)
+    if (!d || !d->present || d->atapi)
         return -1;
     outb(d->io_base + REG_COMMAND, CMD_FLUSH_CACHE);
     io_wait(d);
-    return wait_not_busy(d, 3000);
+    if (wait_not_busy(d, 3000))
+        return -1;
+    return (inb(d->io_base + REG_STATUS) & (ST_ERR | ST_DF)) ? -1 : 0;
 }

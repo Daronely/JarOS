@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Bootloader string helpers.
+ * JarOS 0.4.1 - Bootloader string helpers.
  */
 #ifndef JAROS_BL_UTIL_H
 #define JAROS_BL_UTIL_H

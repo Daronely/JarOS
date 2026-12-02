@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - BIOS stage 2 context (shared asm <-> C contract).
+ * JarOS 0.4.1 - BIOS stage 2 context (shared asm <-> C contract).
  *
  * stage2.asm (16-bit real mode) collects everything the BIOS world can
  * give it into a fixed 256-byte block at BIOS_CTX_ADDR and enters long
@@ -17,9 +17,9 @@
 #define BIOS_E820_MAX     128
 #define BIOS_BOOTX64_ADDR 0x20000
 #define BIOS_KERNEL_ADDR  0x30000
-#define BIOS_STAGE2_ADDR  0x44000
-#define BIOS_MBRCODE_ADDR 0x44800
-#define BIOS_KERNEL_MAX   (80u * 1024)
+#define BIOS_STAGE2_ADDR  0x60000
+#define BIOS_MBRCODE_ADDR 0x64000
+#define BIOS_KERNEL_MAX   (96u * 1024)
 #define BIOS_BOOTX64_MAX  (64u * 1024)
 #define BIOS_STAGE2_MAX   (16u * 1024)
 

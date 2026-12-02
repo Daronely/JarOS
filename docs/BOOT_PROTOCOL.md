@@ -1,4 +1,4 @@
-# JarOS 0.4.0 — Boot protocol
+# JarOS 0.4.1 — Boot protocol
 
 The contract between the JarOS bootloader (`boot/`) and the JarOS kernel
 (`kernel/`), defined once in [`include/jaros/boot_protocol.h`](../include/jaros/boot_protocol.h)
@@ -11,7 +11,7 @@ The bootloader jumps to the ELF `e_entry` of the kernel with:
 | Item | Value |
 |---|---|
 | `RDI` | physical address of `struct jaros_boot_info` |
-| `RSI`, `RDX`, `RCX`, `R8`–`R15` | `0` |
+| `RSI`, `RDX`, `RCX`, `R8`, `R9` | `0` |
 | `RBP` | `0` |
 | `RSP` | top of a private, 16-byte aligned kernel stack (64 KiB) |
 | `IF` | `0` (interrupts disabled) |
@@ -22,7 +22,7 @@ The kernel never returns to the bootloader and must not use any UEFI Boot
 Services (they are gone). EFI Runtime Services remain callable through the
 pointer in the boot info — the kernel only uses them for `ResetSystem`.
 
-## `struct jaros_boot_info` (v1, 486 bytes)
+## `struct jaros_boot_info` (v1, 686 bytes)
 
 | Field group | Contents |
 |---|---|
@@ -85,7 +85,7 @@ The structure gained `install_count` + `install_files[4]` at the end:
 
 | Field | Meaning |
 |---|---|
-| `install_count` | number of valid slots (2 when booting the official ISO) |
+| `install_count` | number of valid slots (4 on the official ISO; 2 on UEFI-only volumes without BIOS payloads) |
 | `install_files[i].addr` | physical address of a retained file image |
 | `install_files[i].size` | size in bytes |
 | `install_files[i].kind` | `JAROS_FILE_BOOTLOADER` / `JAROS_FILE_KERNEL` |

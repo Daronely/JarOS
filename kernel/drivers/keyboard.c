@@ -1,6 +1,6 @@
 #include <stdint.h>
 /*
- * JarOS 0.4.0 - PS/2 keyboard driver (interrupt driven).
+ * JarOS 0.4.1 - PS/2 keyboard driver (interrupt driven).
  *
  * The i8042 controller is initialised by the kernel (translation enabled
  * so we get classic set-1 scancodes), IRQ1 pushes decoded keys into a

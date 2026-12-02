@@ -1,83 +1,81 @@
-# JarOS 0.4.0 — Testing
+# JarOS 0.4.1 — Testing
 
-Two layers, both automated, both honest: nothing is reported as passed
-that did not actually run.
+Tests are separated by what they actually prove. Nothing is reported as
+passed unless it ran; a valid ISO is not evidence that either firmware
+path reaches the shell.
 
-## Layer 1 — structural validation (`make check`)
+## Validation layers
 
-`tools/check_iso.py` inspects the built ISO byte by byte:
+| Command | Scope |
+|---|---|
+| `make test-unit` | 71 hosted C assertions under AddressSanitizer + UndefinedBehaviorSanitizer, plus 3 Python ISO-catalog tests |
+| `make check` | ISO9660, dual El Torito catalog, FAT image, PE32+ EFI application and ELF64 kernel structure |
+| `make test` | QEMU + OVMF UEFI: 44 checks covering boot, shell dispatch, screenshots, installation, reboot, shutdown and cold boot from the installed disk without CD |
+| `make test-bios` | QEMU + SeaBIOS CD boot: 8 checks covering the C finisher, ELF load, shell, four payloads, 2-MiB page branch, version execution/output and ACPI shutdown |
 
-- ISO9660 Primary Volume Descriptor (`CD001` at sector 16)
-- El Torito Boot Record Volume Descriptor (sector 17)
-- boot catalog: validation-entry checksum, key `0x55AA`,
-  **Platform ID 0xEF (EFI)** present, boot entry in **no-emulation** mode
-- the boot image is a FAT filesystem containing `EFI/BOOT/BOOTX64.EFI`
-  and `EFI/BOOT/KERNEL.ELF`
-- `BOOTX64.EFI` is PE32+ x86-64 with subsystem 10 (EFI application)
-- `KERNEL.ELF` is ELF64 `ET_EXEC` `EM_X86_64`
-- the ISO9660 volume also exposes `EFI/BOOT/BOOTX64.EFI`
+C assertions cover parser boundaries, history wraparound, malformed memory
+maps, overflowing allocator requests, FAT16 cluster/FAT capacity, BPB total
+sector fields, installer-cache rejection before I/O, invalid ATA transfers,
+and malformed/overlapping ELF segments. Python tests cover BIOS floppy
+media detection, forbidden UEFI emulation and a truncated catalog.
 
-This is the layer that catches the classic
-*"EFI VMware Virtual IDE CDROM Drive — No compatible bootloader found"*.
+## Full local run
 
-## Layer 2 — full system test (`make test`)
+Requires the packages in [BUILD.md](BUILD.md). Use disposable virtual disk
+images only; these tests never need a physical disk.
 
-`tools/run_qemu_test.py` boots the ISO under **QEMU with OVMF** (UEFI
-firmware), tail of the serial port as its ground truth, and drives the
-machine through QMP:
-
-1. waits for the real bootloader banner and step log on COM1
-2. screenshots the three bootloader screens as they happen
-3. asserts `ExitBootServices: OK`
-4. waits for the kernel's `[shell] ready` marker
-5. types every command with **emulated PS/2 keystrokes** (`send-key`),
-   asserting each `[shell] exec: <cmd>` echo on the serial log
-6. exercises the unknown-command path
-7. runs `diskinfo` and verifies the ATA disk is listed
-8. runs `install`, types `yes`, and verifies the MBR + FAT16 volume is
-   written to the attached hard disk (checked through the serial log
-   and byte-inspected afterwards)
-9. runs `reboot` and **verifies a full second boot**
-10. runs `shutdown` and verifies the ACPI power-off exits QEMU cleanly
-11. **phase 2 — cold boot from the installed disk alone**: starts a
-    brand new QEMU with *no ISO attached*, only the hard disk JarOS was
-    installed on; verifies the firmware boots the installed bootloader,
-    the shell becomes interactive, commands run, and `hiss` powers off
-9. converts every screendump to PNG and checks it is not blank
-10. writes `test/TEST_REPORT.md`, `test/boot.log` and `test/screenshots/`
-
-Every assertion maps to a real observable, either on the serial port
-(what the firmware/kernel actually did) or on the framebuffer
-(what the user actually sees).
-
-## Running
-
-```bash
-make check   # no VM needed
-make test    # needs qemu-system-x86_64 + ovmf
+```sh
+make test-unit
+make iso
+make check
+make test-bios
+python3 tools/run_bios_test.py JarOS-0.4.1-x86_64.iso \
+    --cpu max --output-dir test/bios-1gb
+make test
+python3 tools/run_bios_test.py test/harddisk.img --disk \
+    --output-dir test/bios-installed
+python3 tools/run_bios_test.py JarOS-0.4.1-x86_64.iso --disk \
+    --output-dir test/bios-usb
 ```
 
-Sample output:
+`qemu64` exercises the 2-MiB PD path; `max` exercises 1-GiB PDP large
+pages. The BIOS runner inspects both the page table and the 184-byte BIOS
+context through QMP, rather than guessing the branch or payload count from
+an execution banner. Its shell/version and shutdown checks are real PS/2
+keystrokes and a real QEMU process exit.
 
-```
-== JarOS 0.4.0 system test ==
-  [OK]  UEFI boot: OVMF loaded JarOS bootloader from El Torito FAT
-  [OK]  ExitBootServices succeeded
-  [OK]  kernel reached the interactive live shell
-  [OK]  shell: help lists commands
-  ...
-  [OK]  reboot command restarts the machine (second boot observed)
-  [OK]  second boot reaches the shell again
-  [OK]  shutdown command powers the machine off (qemu exited)
-RESULT: PASS - 38/38 checks passed
-```
+`--disk` on the ISO exercises the raw-written USB/hybrid MBR layout without
+requiring a USB device. `--disk` on `test/harddisk.img` exercises the disk
+actually written by the kernel installer.
 
-CI (GitHub Actions) runs layer 1 on every push; layer 2 needs a KVM-less
-runner budget, so the released artifacts additionally carry the report
-from a maintained environment — regenerate anytime with `make test`.
+## Reports and CI
 
-## What is intentionally NOT tested
+UEFI writes `test/TEST_REPORT.md`, `boot.log`, `boot-disk.log` and PNG
+screenshots. BIOS runs write their own `TEST_REPORT.md`, `boot.log` and
+`shell.png`. Generated logs/disks/screenshots are ignored by git. A failed
+run retains the observations it actually reached and exits nonzero.
 
-- No multitasking/scheduling claims (0.3.0 is single-threaded)
-- No network, filesystem or userspace (not implemented yet — see the
-  roadmap; the test suite grows with each of them)
+GitHub Actions runs host/structural checks, BIOS CD boot for both page
+sizes, UEFI install/cold boot, installed-disk BIOS and raw-image BIOS.
+Reports and screenshots are uploaded even when a runtime step fails.
+Publication runs only after all required checks pass.
+
+## 2026-12-03 maintenance results
+
+The final 0.4.1 validation results are summarized in [CHANGELOG.md](../CHANGELOG.md).
+Baseline 0.4.0 passed 44 UEFI checks but failed to reach the BIOS live shell;
+this session found the missing 32-bit address overrides, broken 64-bit page
+entries, invalid GDT selector and unmatched 8.3 payload names behind that
+failure. Both BIOS page-size branches now reach the real live shell and
+power off through ACPI.
+
+## Limits
+
+- UEFI command execution logs prove dispatch, not complete semantic output
+  correctness for every command. Screenshot content checks are not pixel
+  baselines.
+- QEMU/OVMF/SeaBIOS success does not certify VMware or physical hardware.
+- Corrupt-media, BIOS firmware register preservation and unusual VBE pixel
+  formats need more negative and hardware tests.
+- No scheduling, networking, userspace or persistent user filesystem tests
+  are claimed: those features are not implemented.

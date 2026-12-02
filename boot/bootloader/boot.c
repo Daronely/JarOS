@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Bootloader to kernel hand-off.
+ * JarOS 0.4.1 - Bootloader to kernel hand-off.
  *
  * This is the moment the firmware stops existing as a service provider:
  *   1. a private kernel stack is allocated (EFI_LOADER_DATA, stays mapped)
@@ -13,6 +13,7 @@
 #include "serial.h"
 #include "util.h"
 #include "console.h"
+#include "selfread.h"
 #include "jaros/boot_protocol.h"
 
 #define KERNEL_STACK_PAGES 16    /* 64 KiB */
@@ -132,7 +133,7 @@ EFI_STATUS boot_handoff(const struct cpu_info *cpu,
         bi->install_files[1].addr = (uint64_t)(uintptr_t)kf->kernel_file;
         bi->install_files[1].size = kf->kernel_file_size;
         bi->install_files[1].kind = JAROS_FILE_KERNEL;
-        for (int i = 0; i < 11; i++)    /* "KERNEL.ELF" + NUL */
+        for (unsigned i = 0; i < sizeof("KERNEL.ELF"); i++)
             bi->install_files[1].name[i] = "KERNEL.ELF"[i];
         bi->install_files[1].name[11] = 0;
         bi->flags |= JAROS_BOOT_F_BOOT_FILES;
@@ -143,6 +144,28 @@ EFI_STATUS boot_handoff(const struct cpu_info *cpu,
         bi->install_count = 0;
         serial_printf("[boot] install payload: not available (files not "
                       "held)\n");
+    }
+
+    if (bi->install_count == 2) {
+        const CHAR16 *paths[] = {
+            (const CHAR16 *)L"EFI\\BOOT\\STAGE2.BIN",
+            (const CHAR16 *)L"EFI\\BOOT\\MBRCODE.BIN",
+        };
+        const char *names[] = {"STAGE2.BIN", "MBRCODE.BIN"};
+        const uint32_t kinds[] = {JAROS_FILE_BIOS_STAGE2, JAROS_FILE_BIOS_MBR};
+        for (unsigned i = 0; i < 2; i++) {
+            uint8_t *data = NULL;
+            uint64_t size = 0;
+            if (EFI_ERROR(boot_file_read(paths[i], &data, &size)))
+                continue;
+            struct jaros_install_file *f = &bi->install_files[bi->install_count++];
+            f->addr = (uint64_t)(uintptr_t)data;
+            f->size = size;
+            f->kind = kinds[i];
+            for (unsigned j = 0; names[i][j]; j++)
+                f->name[j] = names[i][j];
+        }
+        serial_printf("[boot] install payload: %u files available\n", bi->install_count);
     }
 
     serial_printf("[boot] boot info: %u bytes at 0x%lx\n",
@@ -168,6 +191,8 @@ EFI_STATUS boot_handoff(const struct cpu_info *cpu,
             break;
         serial_printf("[boot] ExitBootServices attempt %d failed: 0x%lx\n",
                       attempt, (uint64_t)status);
+        if (attempt == EBS_ATTEMPTS)
+            break;
         /* map key changed - take a fresh map and retry */
         status = memmap_acquire(&mm);
         if (EFI_ERROR(status))
@@ -208,11 +233,10 @@ EFI_STATUS boot_handoff(const struct cpu_info *cpu,
         "xor %%r11d, %%r11d\n\t"
         "jmp *%[target]\n\t"
         :
-        : [target] "r"(bi->kernel_entry),
-          [info] "r"(bi),
-          [stack] "r"(bi->kernel_stack_top)
+        : [target] "a"(bi->kernel_entry),
+          [info] "b"(bi),
+          [stack] "d"(bi->kernel_stack_top)
         : "memory");
 
-    /* unreachable */
-    return EFI_LOAD_ERROR;
+    __builtin_unreachable();
 }

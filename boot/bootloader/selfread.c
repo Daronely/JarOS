@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Bootloader self-image reading (install payload).
+ * JarOS 0.4.1 - Bootloader self-image reading (install payload).
  */
 #include "selfread.h"
 #include "context.h"
@@ -55,7 +55,7 @@ static EFI_STATUS read_file(EFI_FILE_PROTOCOL *root, const CHAR16 *path,
     return EFI_SUCCESS;
 }
 
-EFI_STATUS self_read(uint8_t **data, uint64_t *size)
+EFI_STATUS boot_file_read(const CHAR16 *path, uint8_t **data, uint64_t *size)
 {
     static EFI_GUID sfsGuid = EFI_SIMPLE_FILE_SYSTEM_PROTOCOL_GUID;
     static EFI_GUID liGuid = EFI_LOADED_IMAGE_PROTOCOL_GUID;
@@ -77,19 +77,22 @@ EFI_STATUS self_read(uint8_t **data, uint64_t *size)
 
     uint8_t *buf = NULL;
     uint64_t sz = 0;
-    status = read_file(root, (const CHAR16 *)L"EFI\\BOOT\\BOOTX64.EFI",
+    status = read_file(root, path,
                        &buf, &sz);
-    if (EFI_ERROR(status)) {
-        /* some firmwares expose the loader at the volume root instead */
-        status = read_file(root, (const CHAR16 *)L"BOOTX64.EFI", &buf, &sz);
-        if (EFI_ERROR(status)) {
-            root->Close(root);
-            return status;
-        }
-    }
     root->Close(root);
+    if (EFI_ERROR(status))
+        return status;
 
     *data = buf;
     *size = sz;
     return EFI_SUCCESS;
+}
+
+EFI_STATUS self_read(uint8_t **data, uint64_t *size)
+{
+    EFI_STATUS status = boot_file_read((const CHAR16 *)L"EFI\\BOOT\\BOOTX64.EFI",
+                                       data, size);
+    if (EFI_ERROR(status))
+        status = boot_file_read((const CHAR16 *)L"BOOTX64.EFI", data, size);
+    return status;
 }

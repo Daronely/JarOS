@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JarOS 0.4.0 - tools/mkefiiso.py
+JarOS 0.4.1 - tools/mkefiiso.py
 
 Builds the dual-mode bootable ISO: **UEFI first, BIOS (CSM) second**.
 This is the part most home-rolled OS projects get wrong (symptom:
@@ -32,7 +32,7 @@ this script): reserved sectors = 21 (boot sector + 20 sectors of
 STAGE2.BIN), FAT16, files in /EFI/BOOT.
 
 Usage:
-  python3 tools/mkefiiso.py --output JarOS-0.4.0-x86_64.iso \
+  python3 tools/mkefiiso.py --output JarOS-0.4.1-x86_64.iso \
       --bootloader build/boot/BOOTX64.EFI --kernel build/kernel/kernel.elf \
       --stage2 build/bios/stage2.bin --mbr build/bios/stage1d.bin
 
@@ -49,7 +49,9 @@ import tempfile
 FAT_SIZE_MB = 4          # efi.img
 BIOS_IMG_KB = 2880       # 2.88 MB floppy geometry for El Torito emulation
 RESERVED_SECTORS = 21    # boot sector + 20 sectors of STAGE2.BIN
-VOLID = "JAROS_LIVE_040"
+from project_version import VERSION
+
+VOLID = "JAROS_LIVE_" + VERSION.replace(".", "")
 OEM_EFI = b"JarOSBIV"    # scan marker for the efi.img placement in the ISO
 OEM_BIOS = b"JarOSBFL"
 
@@ -223,7 +225,7 @@ def main():
     shutil.copy2(efi_img, os.path.join(tree, "jaros", "efi.img"))
     shutil.copy2(bios_img, os.path.join(tree, "jaros", "bios.img"))
     with open(os.path.join(tree, "jaros", "VERSION.txt"), "w") as f:
-        f.write("JarOS 0.4.0 'Live Ember' - live x86_64 environment, "
+        f.write(f"JarOS {VERSION} 'Live Ember' - live x86_64 environment, "
                 "UEFI + BIOS boot, hard disk installer\n")
 
     # 4 - dual El Torito catalog: BIOS floppy emulation + UEFI no-emulation

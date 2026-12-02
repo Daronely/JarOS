@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Shell command line parser.
+ * JarOS 0.4.1 - Shell command line parser.
  *
  * Simple whitespace tokeniser: no quoting magic, transparent behaviour.
  */
@@ -26,6 +26,8 @@ int parse_line(char *line, char *argv[], int max_args)
 
 void parse_join(char *const argv[], int argc, char *out, int outsz)
 {
+    if (!out || outsz <= 0)
+        return;
     int o = 0;
     for (int i = 1; i < argc && o < outsz - 1; i++) {
         if (i > 1 && o < outsz - 1)

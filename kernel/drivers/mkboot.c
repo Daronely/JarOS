@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - MBR + FAT16 volume builder (the disk side of `install`).
+ * JarOS 0.4.1 - MBR + FAT16 volume builder (the disk side of `install`).
  */
 #include "mkboot.h"
 #include "ata.h"
@@ -88,59 +88,27 @@ int mkboot_fat16_layout(uint64_t part_sectors,
     uint32_t root_dir_sectors = 32;   /* 512 entries * 32 bytes = 16 KiB */
     uint32_t fc = 2;                  /* two FATs, the classic layout */
 
-    uint32_t best = 0;
-
-    /* the boot sector says reserved = MKBOOT_RESERVED_SECTORS (BIOS stage 2
-     * lives there) - the arithmetic below MUST use the same value or every
-     * file lands (reserved-1) sectors below where the FAT/directories put
-     * it (observed: cold boot from disk failed, EFI dir read as garbage) */
     const uint32_t res = MKBOOT_RESERVED_SECTORS;
+    if (part_sectors > UINT32_MAX || part_sectors <= res + root_dir_sectors)
+        return -1;
 
+    uint32_t spc = 0, fat_sz = 0;
     for (unsigned i = 0; i < sizeof(sect_per_cl) / sizeof(sect_per_cl[0]); i++) {
-        uint32_t spc = sect_per_cl[i];
-        /* FAT size itself depends on cluster count - iterate */
-        uint32_t fat_sz = 0;
-        for (int iter = 0; iter < 8; iter++) {
-            uint64_t data_sec = part_sectors - res /*boot+reserved*/ -
-                                fc * fat_sz - root_dir_sectors;
-            uint32_t clusters = (uint32_t)(data_sec / spc);
-            uint32_t need_bytes = (clusters + 2) * 2;
-            uint32_t new_fat_sz = (need_bytes + 511) / 512;
-            if (new_fat_sz == fat_sz)
-                break;
-            fat_sz = new_fat_sz;
-        }
-        uint64_t data_sec = part_sectors - res - fc * fat_sz - root_dir_sectors;
-        if (data_sec < 8)
+        uint32_t candidate = sect_per_cl[i];
+        uint64_t max_clusters = (part_sectors - res - root_dir_sectors) / candidate;
+        uint32_t candidate_fat = (uint32_t)((max_clusters + 2 + 255) / 256);
+        uint64_t overhead = res + root_dir_sectors + (uint64_t)fc * candidate_fat;
+        if (overhead >= part_sectors)
             continue;
-        uint32_t clusters = (uint32_t)(data_sec / sect_per_cl[i]);
-        /* FAT16 range: 4085 .. 65524 clusters */
-        if (clusters >= 4085 && clusters <= 65524) {
-            best = sect_per_cl[i];
+        uint64_t count = (part_sectors - overhead) / candidate;
+        if (count >= 4085 && count <= 65524) {
+            spc = candidate;
+            fat_sz = candidate_fat;
             break;
         }
-        /* remember a fallback for very small disks (FAT12 range is fine
-         * for EFI: the 0.3.0 loader reads it as generic FAT) */
-        if (clusters >= 200 && !best)
-            best = sect_per_cl[i];
     }
-    if (!best) {
-        /* tiny partitions: 1 sector/cluster FAT12-ish layout still
-         * mounts everywhere; UEFI reads both FAT12 and FAT16 */
-        best = 1;
-    }
-
-    uint32_t spc = best;
-    uint32_t fat_sz = 0;
-    for (int iter = 0; iter < 8; iter++) {
-        uint64_t data_sec = part_sectors - res - fc * fat_sz - root_dir_sectors;
-        uint32_t clusters = (uint32_t)(data_sec / spc);
-        uint32_t need_bytes = (clusters + 2) * 2;
-        uint32_t new_fat_sz = (need_bytes + 511) / 512;
-        if (new_fat_sz == fat_sz)
-            break;
-        fat_sz = new_fat_sz;
-    }
+    if (!spc)
+        return -1;
 
     *reserved = MKBOOT_RESERVED_SECTORS;
     *fat_count = fc;
@@ -184,7 +152,7 @@ void mkboot_fat16_bootsec(uint8_t *bs, uint32_t part_sectors,
     put16(bs + 14, (uint16_t)reserved);
     bs[16] = (uint8_t)fat_count;
     put16(bs + 17, (uint16_t)root_entries);
-    put16(bs + 19, (uint16_t)part_sectors);      /* total sectors 16 */
+    put16(bs + 19, part_sectors <= 0xFFFF ? (uint16_t)part_sectors : 0);
     bs[21] = 0xF8;                     /* media: hard disk */
     put16(bs + 22, (uint16_t)fat_sectors);
     put16(bs + 24, 63);                /* sectors per track */
@@ -283,9 +251,16 @@ int mkboot_write_volume(struct ata_disk *d, uint64_t part_start_lba,
     uint32_t reserved, fc, fat_sz, root_entries, spc, clusters, data_sect;
     uint64_t data_start;
 
-    mkboot_fat16_layout(part_sectors, &reserved, &fc, &fat_sz,
+    if (!d || !files || file_count < 1 || file_count > 4 ||
+        d->sector_size != 512 || part_start_lba == 0 || part_start_lba > UINT32_MAX ||
+        part_start_lba >= d->sectors ||
+        part_sectors > d->sectors - part_start_lba)
+        return -1;
+
+    if (mkboot_fat16_layout(part_sectors, &reserved, &fc, &fat_sz,
                         &root_entries, &spc, &clusters, &data_start,
-                        &data_sect);
+                        &data_sect) != 0)
+        return -1;
 
     /* -------- build the volume in a RAM cache, then write it out --- */
     /* For small volumes (a few MiB) a full RAM cache is simpler and
@@ -293,6 +268,17 @@ int mkboot_write_volume(struct ata_disk *d, uint64_t part_start_lba,
     uint64_t vol_sectors = part_sectors;
     if (vol_sectors > 4096)
         vol_sectors = 4096;    /* 2 MiB cache cap: volume body fits */
+
+    uint64_t required_clusters = 2;
+    for (int f = 0; f < file_count; f++) {
+        if (!files[f].data || files[f].size > UINT32_MAX)
+            return -1;
+        uint64_t n = (files[f].size + spc * 512 - 1) / (spc * 512);
+        required_clusters += n ? n : 1;
+    }
+    if (required_clusters > clusters ||
+        data_start + required_clusters * spc > vol_sectors)
+        return -1;
 
     uint8_t *vol = (uint8_t *)pmm_alloc(vol_sectors * 512);
     if (!vol) {
@@ -305,6 +291,7 @@ int mkboot_write_volume(struct ata_disk *d, uint64_t part_start_lba,
 
     mkboot_fat16_bootsec(vol, part_sectors, reserved, fc, fat_sz,
                          root_entries, spc, 0);
+    put32(vol + 28, (uint32_t)part_start_lba);
 
     /* -------- BIOS stage 2 into the reserved sectors (1..) ----------- */
     for (int f = 0; f < file_count; f++) {
@@ -419,13 +406,16 @@ int mkboot_write_volume(struct ata_disk *d, uint64_t part_start_lba,
     }
 
     /* -------- write the MBR ------------------------------------------- */
+    if (OK != 0)
+        return OK;
     uint8_t mbr[512];
     mkboot_mbr(mbr, part_start_lba, part_sectors,
                (uint32_t)(d->sectors & 0xFFFFFFFF), mbr_code);
     if (write_sectors_wait(d, 0, mbr, 1))
         OK = -2;
 
-    ata_flush(d);
+    if (ata_flush(d) != 0)
+        OK = -3;
 
     klog("[install] FAT16 volume: %u sectors, %u clusters (%u sect/cl), "
          "%d files, root@%u, data@%u\n",

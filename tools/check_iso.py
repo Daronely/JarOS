@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-JarOS 0.4.0 - tools/check_iso.py
+JarOS 0.4.1 - tools/check_iso.py
 
 Structural validation of the bootable ISO (run before ever launching a
 VM - this is what would have caught the classic
@@ -64,7 +64,7 @@ def check_catalog(data, catalog_lba):
     errors = 0
     cat = data[catalog_lba * SECTOR:catalog_lba * SECTOR + 256]
     if len(cat) < 64:
-        return fail("catalog unreadable")
+        return fail("catalog unreadable"), []
 
     # validation entry: byte 0 = 0x01, platform id at byte 1
     if cat[0] != 0x01:
@@ -86,7 +86,7 @@ def check_catalog(data, catalog_lba):
     #   single platform: validation (platform id) + default entry (0x88)
     #   multi platform:  validation + section headers (0x90/0x91 with
     #                    own platform ids) + section entries (0x88/0x44)
-    # JarOS 0.4.0 ships the dual layout: one BIOS floppy-emulation entry
+    # JarOS 0.4.1 ships the dual layout: one BIOS floppy-emulation entry
     # under platform 0x00 (El Torito floppy emulation - the most
     # compatible legacy BIOS boot method) and one UEFI no-emulation
     # entry under platform 0xEF. Emulation is only a defect on the UEFI
@@ -102,7 +102,7 @@ def check_catalog(data, catalog_lba):
         if kind in (0x90, 0x91):        # section header (0x91 = last one)
             section_platform = e[1]
         elif kind in (0x88, 0x44):      # (default|section) boot entry
-            media = e[15] & 0x0F         # 0 = no emulation
+            media = e[1] & 0x0F
             lba = struct.unpack_from("<I", e, 8)[0]
             count = struct.unpack_from("<H", e, 6)[0]
             imgs.append((lba, count, media, section_platform))

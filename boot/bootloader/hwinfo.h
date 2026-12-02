@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Bootloader hardware detection.
+ * JarOS 0.4.1 - Bootloader hardware detection.
  */
 #ifndef JAROS_BL_HWINFO_H
 #define JAROS_BL_HWINFO_H

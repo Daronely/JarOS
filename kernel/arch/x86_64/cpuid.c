@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Kernel CPU identification (used by `cpuinfo` / `sysinfo`).
+ * JarOS 0.4.1 - Kernel CPU identification (used by `cpuinfo` / `sysinfo`).
  */
 #include "cpuid.h"
 

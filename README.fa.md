@@ -12,15 +12,16 @@
 **بدون هیچ بوت‌لودر، کرنل یا libc بیگانه در مسیر بوت.**
 
 [![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-0.4.0%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
+[![Version](https://img.shields.io/badge/version-0.4.1%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
 [![Firmware](https://img.shields.io/badge/boot-UEFI%20%2B%20BIOS%20(CSM)-76B900)](docs/BUILD.md)
 [![Tests](https://img.shields.io/badge/QEMU%20tests-44%2F44%20PASS-33C355)](docs/TESTING.md)
+[![BIOS tests](https://img.shields.io/badge/SeaBIOS-32%2F32%20PASS-33C355)](docs/TESTING.md)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24743692.svg)](https://doi.org/10.5281/zenodo.24743692)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0009--0533--6666-A6CE39)](https://orcid.org/0009-0009-0533-6666)
 
 <div dir="ltr">
 
-[![Download ISO](https://img.shields.io/badge/⬇_Download-JarOS--0.4.0--x86__64.iso-FFB000?style=for-the-badge)](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.0-x86_64.iso)
+[![Download ISO](https://img.shields.io/badge/⬇_Download-JarOS--0.4.1--x86__64.iso-FFB000?style=for-the-badge)](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.1-x86_64.iso)
 [![Paper](https://img.shields.io/badge/Paper-The_Universe_in_a_Jar-9C6ADE?style=for-the-badge)](docs/papers/JarOS_Paper_FA.pdf)
 
 </div>
@@ -34,6 +35,30 @@
 <div dir="rtl">
 
 ## JarOS چیست؟
+
+**راهنمای سریع:** [ساخت](docs/BUILD.md) · [معماری](docs/ARCHITECTURE.md) ·
+[آزمون‌ها](docs/TESTING.md) · [تغییرات نسخه](CHANGELOG.md) ·
+[راهنمای عامل بعدی](AI_PROMPT.md)
+
+> **سیستم‌عامل آزمایشی است؛ ابتدا در ماشین مجازی یک‌بارمصرف اجرا کنید.**
+> دستور `install` و نوشتن ISO روی USB می‌تواند اطلاعات قبلی را پاک کند.
+> نصب‌کننده فقط دیسک IDE/ATA با سکتور منطقی ۵۱۲ بایت را پشتیبانی می‌کند؛
+> پشتیبانی NVMe/AHCI هنوز پیاده‌سازی نشده است.
+
+### تازه‌های نسخهٔ 0.4.1
+
+- اعتبارسنجی مشترک و مقاوم در برابر سرریز برای ELF در هر دو مسیر بوت.
+- بررسی محدودهٔ کش نصب‌کننده و هندسهٔ واقعی FAT16 پیش از نوشتن دیسک.
+- جلوگیری از سرریز تخصیص حافظه و رد نقشه‌های حافظهٔ نامعتبر.
+- اصلاح بازیابی سگمنت، CPUID، خواندن FAT و هم‌پوشانی بافرهای BIOS.
+- بوت BIOS واقعاً به شل می‌رسد: عرض آدرس، جدول‌های صفحهٔ ۶۴بیتی، GDT،
+  انتخاب حالت VBE و نام‌های دقیق 8.3 اصلاح شده‌اند.
+- آزمون‌های بازگشت با Sanitizer و بازسازی خودکار پس از تغییر هدرها.
+- خواندن نسخهٔ ساخت، شناسهٔ ISO و نام خروجی‌های CI از هدر مشترک.
+
+برای هر تحویل، نسخه را افزایش دهید، مستندات را هماهنگ کنید و فایل
+`AI_PROMPT.md` را برای نفر بعدی کامل‌تر کنید. هیچ توکن یا رمز دسترسی را
+در مخزن ثبت نکنید. قبولی آزمون‌ها به معنای نبود همهٔ باگ‌ها نیست.
 
 JarOS یک **سیستم‌عامل مستقل x86-64، نوشته‌شده از صفر** با C و NASM است.
 روی فریم‌ور UEFI **و** BIOS قدیمی بوت می‌شود، سخت‌افزار واقعی همان ماشین را
@@ -77,7 +102,7 @@ JarOS Live Shell  (interactive, this repo)
 
 ## امتحانش کنید (۳ گام)
 
-۱. **ایزو را بردارید** — فایل `JarOS-0.4.0-x86_64.iso` را از
+۱. **ایزو را بردارید** — فایل `JarOS-0.4.1-x86_64.iso` را از
    [آخرین Release](https://github.com/Daronely/JarOS/releases) بگیرید —
    بعد از **هر** push روی `main` یک ایزوی تازه به Release اضافه می‌شود،
    پس همیشه به‌روز است.
@@ -106,7 +131,7 @@ qemu-system-x86_64 -machine pc -m 512 -vga std \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,file=VARS.fd \
     -drive file=jaros.img,format=raw,if=ide,index=0,media=disk \
-    -cdrom JarOS-0.4.0-x86_64.iso
+    -cdrom JarOS-0.4.1-x86_64.iso
 ```
 
 </div>
@@ -121,7 +146,7 @@ qemu-system-x86_64 -machine pc -m 512 -vga std \
 <div dir="ltr">
 
 ```bash
-sudo dd if=JarOS-0.4.0-x86_64.iso of=/dev/sdX bs=4M status=progress && sync
+sudo dd if=JarOS-0.4.1-x86_64.iso of=/dev/sdX bs=4M status=progress && sync
 ```
 
 </div>
@@ -150,7 +175,7 @@ sudo dd if=JarOS-0.4.0-x86_64.iso of=/dev/sdX bs=4M status=progress && sync
 sudo apt install clang lld gcc nasm mtools dosfstools xorriso \
                  python3-pil qemu-system-x86 ovmf
 git clone https://github.com/Daronely/JarOS && cd JarOS
-make iso     # -> JarOS-0.4.0-x86_64.iso
+make iso     # -> JarOS-0.4.1-x86_64.iso
 ```
 
 </div>
@@ -160,6 +185,8 @@ make iso     # -> JarOS-0.4.0-x86_64.iso
 | `make iso` | ساخت بوت‌لودر + کرنل + مراحل BIOS و بسته‌بندی ایزوی دو-بوته |
 | `make check` | اعتبارسنجی ساختار ایزو (El Torito ×2، FAT16، PE32+، ELF64) |
 | `make test` | بوت زیر QEMU + OVMF و سنجش کل شل — **۴۴ بررسی**، شامل نصب و بوت سرد از دیسک، با اسکرین‌شات و لاگ سریال در `test/` |
+| `make test-unit` | ۷۱ بررسی C با ASan/UBSan و ۳ آزمون کاتالوگ ISO |
+| `make test-bios` | بوت SeaBIOS، بررسی جدول صفحه و چهار فایل، اجرای شل و خاموش‌شدن واقعی ACPI |
 | `make font` | بازتولید فونت بیت‌مپی ۵-اندازهٔ داخلی از یک TTF سیستمی |
 
 جزئیات بیشتر: [docs/BUILD.md](docs/BUILD.md).
@@ -187,7 +214,7 @@ make iso     # -> JarOS-0.4.0-x86_64.iso
 هارنس خودکار (`tools/run_qemu_test.py`) ایزو را با OVMF بوت می‌کند،
 کلیدهای واقعی PS/2 را از طریق QMP می‌فرستد و روی لاگ سریال ادعا می‌سازد:
 
-- ✅ ۴۴/۴۴ بررسی سبز (ساختار، بوت، شل، نصب‌کننده، بوت سرد)
+- ✅ ۴۴/۴۴ بررسی اجرایی UEFI و ۳۲/۳۲ بررسی BIOS؛ اعتبارسنجی ساختار جداگانه پاس شده است.
 - ✅ `install` واقعاً MBR و FAT16 می‌نویسد ← ماشین **بدون ایزو، از دیسک خودش بوت می‌شود**
 - ✅ `reboot` واقعاً ری‌استارت می‌کند، `shutdown` و `hiss` واقعاً خاموش می‌کنند (ACPI S5)
 - ✅ برای هر مرحله اسکرین‌شات و لاگ سریال گرفته می‌شود (`test/` بعد از `make test`)
@@ -225,21 +252,22 @@ Within a Jar» نوشتهٔ امیرعلی قددوسی (Amirali Ghoddousi)، ۲
 نه در userland، حتی یک libc هم نه. کرنل یک ELF64 آزاد است که با
 `-nostdlib -fno-builtin` ساخته می‌شود.
 
-**می‌توانم سیستم اصلی‌ام باشد؟** هنوز نه — نسخهٔ 0.4.0 عمداً یک سیستم
+**می‌توانم سیستم اصلی‌ام باشد؟** هنوز نه — نسخهٔ 0.4.1 عمداً یک سیستم
 زنده است: بوت کنید، بگردید، روی دیسک نصب کنید. شبکه، SMP و userland
 ماندگار در نقشهٔ راه هستند (بخش ۷ مقاله هر مایل‌استون را به اصلش گره
 زده است).
 
-**چرا هارددیسک فقط IDE است؟** نصب‌کنندهٔ 0.4.0 از درایور ATA PIO قدیمی
+**چرا هارددیسک فقط IDE است؟** نصب‌کنندهٔ 0.4.1 از درایور ATA PIO قدیمی
 می‌نویسد. مسیرهای NVMe/AHCI مایل‌استون M2 نقشهٔ راه‌اند؛ مسیر نصب از
-سمت فریم‌ور UEFI از قبل باس‌های دیگر را پوشش می‌دهد.
+سمت فریم‌ور UEFI هنوز پیاده‌سازی نشده است.
 
 **روی سخت‌افزار واقعی بوت می‌شود؟** روی OVMF (پیاده‌سازی مرجع UEFI) و
 SeaBIOS تست شده است. رفتارهای عجیب ماشین‌های واقعی دقیقاً همان
-گزارش‌هایی است که کمک می‌کند — لاگ سریال را ضمیمه کنید؛ چون همهٔ مراحل
-روی COM1 لاگ می‌شوند، دقیق قابل تشخیص است.
+گزارش‌هایی است که کمک می‌کند — لاگ سریال را ضمیمه کنید. بوت‌لودر UEFI
+و کرنل روی COM1 لاگ می‌شوند؛ مراحل real-mode در BIOS پیش از شروع
+بخش C، پیام‌ها را روی خروجی متنی VGA نشان می‌دهند.
 
-## دامنهٔ نسخهٔ 0.4.0 (عمداً)
+## دامنهٔ نسخهٔ 0.4.1 (عمداً)
 
 مینیمال اما واقعی: بدون دسکتاپ، شبکه و محیط گرافیکی — معماری برای
 افزودن همهٔ آن‌ها جای تمیز گذاشته است. هرچه پیاده شده واقعی است: مقادیر
@@ -258,7 +286,7 @@ MIT — [LICENSE](LICENSE). فونت داخلی از DejaVu Sans Mono رندر �
 
 **JarOS** · یک شیشهٔ باز، یک سیستم‌عامل، یک کیهان کوچک.
 
-[⬇ دانلود ایزو](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.0-x86_64.iso) ·
+[⬇ دانلود ایزو](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.1-x86_64.iso) ·
 [📄 خواندن مقاله](https://zenodo.org/records/24743692) ·
 [🌐 وب‌سایت](https://jx3.ir/)
 

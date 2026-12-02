@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Kernel COM1 serial logging.
+ * JarOS 0.4.1 - Kernel COM1 serial logging.
  */
 #ifndef JAROS_KSERIAL_H
 #define JAROS_KSERIAL_H

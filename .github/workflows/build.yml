@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: jaros-build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Build and validate the ISO
@@ -20,25 +24,58 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang lld gcc nasm mtools dosfstools xorriso python3-pil
+            clang lld gcc nasm mtools dosfstools xorriso python3-pil \
+            qemu-system-x86 ovmf
 
       - name: Build ISO
         run: make iso
 
+      - name: Read project version
+        id: version
+        run: echo "value=$(python3 -c 'import sys; sys.path.insert(0, "tools"); from project_version import VERSION; print(VERSION)')" >> "$GITHUB_OUTPUT"
+
+      - name: Run sanitized regression tests
+        run: make test-unit
+
       - name: Validate ISO structure (El Torito / FAT / PE / ELF)
         run: make check
+
+      - name: Test BIOS CD boot (2 MiB pages)
+        run: make test-bios
+
+      - name: Test BIOS CD boot (1 GiB pages)
+        run: python3 tools/run_bios_test.py JarOS-${{ steps.version.outputs.value }}-x86_64.iso --cpu max --output-dir test/bios-1gb
+
+      - name: Test UEFI shell, install, reboot and cold disk boot
+        run: make test
+
+      - name: Test installed disk and raw USB layout on BIOS
+        run: |
+          python3 tools/run_bios_test.py test/harddisk.img --disk --output-dir test/bios-installed
+          python3 tools/run_bios_test.py JarOS-${{ steps.version.outputs.value }}-x86_64.iso --disk --output-dir test/bios-usb
+
+      - name: Upload runtime test reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JarOS-${{ steps.version.outputs.value }}-test-reports
+          path: |
+            test/**/*.md
+            test/**/*.log
+            test/**/*.png
+          if-no-files-found: ignore
 
       - name: Upload ISO artifact
         uses: actions/upload-artifact@v4
         with:
-          name: JarOS-0.4.0-x86_64-ISO
-          path: JarOS-0.4.0-x86_64.iso
+          name: JarOS-${{ steps.version.outputs.value }}-x86_64-ISO
+          path: JarOS-${{ steps.version.outputs.value }}-x86_64.iso
           if-no-files-found: error
 
       - name: Upload bootloader + kernel binaries
         uses: actions/upload-artifact@v4
         with:
-          name: JarOS-0.4.0-binaries
+          name: JarOS-${{ steps.version.outputs.value }}-binaries
           path: |
             build/boot/BOOTX64.EFI
             build/kernel/kernel.elf
@@ -52,5 +89,5 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ISO_NAME: JarOS-0.4.0-x86_64.iso
+          ISO_NAME: JarOS-${{ steps.version.outputs.value }}-x86_64.iso
         run: python3 .github/scripts/publish_iso.py

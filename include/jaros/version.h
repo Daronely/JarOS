@@ -1,14 +1,14 @@
 /*
- * JarOS 0.4.0 - Project-wide version definitions.
+ * JarOS 0.4.1 - Project-wide version definitions.
  */
 #ifndef JAROS_VERSION_H
 #define JAROS_VERSION_H
 
 #define JAROS_VERSION_MAJOR 0
 #define JAROS_VERSION_MINOR 4
-#define JAROS_VERSION_PATCH 0
+#define JAROS_VERSION_PATCH 1
 
-#define JAROS_VERSION_STRING "0.4.0"
+#define JAROS_VERSION_STRING "0.4.1"
 #define JAROS_CODENAME       "Live Ember"
 
 #define JAROS_TAGLINE        "Independent Computing Environment"

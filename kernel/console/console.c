@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Kernel text console over the linear framebuffer.
+ * JarOS 0.4.1 - Kernel text console over the linear framebuffer.
  *
  * The embedded font carries five cell sizes (8x16 .. 16x32); the
  * `br` / `sr` shell commands step through them one at a time so the

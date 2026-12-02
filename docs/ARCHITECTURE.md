@@ -1,4 +1,4 @@
-# JarOS 0.4.0 — Architecture
+# JarOS 0.4.1 — Architecture
 
 ## Boot flow (the whole system)
 

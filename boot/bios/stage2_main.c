@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - BIOS boot stage 2, 64-bit C finisher.
+ * JarOS 0.4.1 - BIOS boot stage 2, 64-bit C finisher.
  *
  * Called by stage2.asm in long mode with RDI = struct bios_ctx *
  * (physical address, identity mapped). This file:
@@ -18,6 +18,7 @@
 #include "bios_ctx.h"
 #include "../../include/jaros/boot_protocol.h"
 #include "../../include/jaros/version.h"
+#include "jaros/elf_validate.h"
 
 void stage2_main_c(struct bios_ctx *ctx) __attribute__((noreturn));
 
@@ -49,11 +50,13 @@ static uint8_t bcd(uint8_t v)
 static void puts8(const char *s)
 {
     /* COM1 is already initialised by stage2.asm */
-    volatile uint8_t *lsr = (volatile uint8_t *)0x3FD;
     while (*s) {
-        while (!(*lsr & 0x20))
-            ;
-        *(volatile uint8_t *)0x3F8 = *s++;
+        uint8_t status;
+        do {
+            __asm__ volatile("inb %1, %0" : "=a"(status) : "Nd"((uint16_t)0x3FD));
+        } while (!(status & 0x20));
+        __asm__ volatile("outb %0, %1" : : "a"((uint8_t)*s++),
+                         "Nd"((uint16_t)0x3F8));
     }
 }
 
@@ -123,7 +126,8 @@ void stage2_main_c(struct bios_ctx *ctx)
 
     /* ---- 1. validate + load the kernel ELF ------------------------- */
     const Elf64_Ehdr *eh = (const Elf64_Ehdr *)(uintptr_t)ctx->kernel_addr;
-    if (ctx->kernel_size < sizeof(Elf64_Ehdr) ||
+    if (!jaros_elf_valid(eh, ctx->kernel_size) ||
+        ctx->kernel_size < sizeof(Elf64_Ehdr) ||
         eh->e_ident[0] != 0x7F || eh->e_ident[1] != 'E' ||
         eh->e_ident[2] != 'L' || eh->e_ident[3] != 'F' ||
         eh->e_ident[4] != 2 || eh->e_machine != 62 || eh->e_type != 2 ||
@@ -340,8 +344,8 @@ void stage2_main_c(struct bios_ctx *ctx)
         "xor %%r9d, %%r9d\n\t"
         "jmp *%2\n\t"
         :
-        : "r"(stack), "r"(info), "r"(target)
+        : "d"(stack), "b"(info), "a"(target)
         : "memory");
-    halt_forever();
+    __builtin_unreachable();
 }
 

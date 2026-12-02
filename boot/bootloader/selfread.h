@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Bootloader self-image reading (install payload).
+ * JarOS 0.4.1 - Bootloader self-image reading (install payload).
  *
  * The `install` command in the live shell must be able to write a
  * bootable hard disk with no UEFI services at all (they are gone after
@@ -20,5 +20,6 @@
  * owned by the caller and must survive until hand-off (never freed).
  */
 EFI_STATUS self_read(uint8_t **data, uint64_t *size);
+EFI_STATUS boot_file_read(const CHAR16 *path, uint8_t **data, uint64_t *size);
 
 #endif /* JAROS_BL_SELFREAD_H */

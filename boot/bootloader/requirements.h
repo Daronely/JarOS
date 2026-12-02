@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Bootloader system requirements validation.
+ * JarOS 0.4.1 - Bootloader system requirements validation.
  */
 #ifndef JAROS_BL_REQUIREMENTS_H
 #define JAROS_BL_REQUIREMENTS_H

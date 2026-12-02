@@ -1,4 +1,4 @@
-# JarOS 0.4.0 — Build
+# JarOS 0.4.1 — Build
 
 ## Toolchain
 
@@ -8,7 +8,7 @@
 | Kernel | `gcc` (or clang), `nasm`, GNU `ld` | freestanding ELF64 |
 | ISO | `mkfs.vfat` (dosfstools), `mtools`, `xorriso` | FAT image + El Torito |
 | Font | `python3` + `Pillow` | only needed to regenerate `kernel/console/font.c` |
-| Tests | `qemu-system-x86` + `ovmf` | only needed for `make test` |
+| Tests | `gcc`, QEMU, OVMF, Python/Pillow | sanitizers, SeaBIOS and UEFI runtime checks |
 
 Debian/Ubuntu:
 
@@ -20,8 +20,10 @@ sudo apt install clang lld gcc nasm mtools dosfstools xorriso \
 ## Targets
 
 ```bash
-make iso     # -> JarOS-0.4.0-x86_64.iso
+make iso     # -> JarOS-0.4.1-x86_64.iso
 make check   # structural validation of the ISO
+make test-unit # sanitized hosted regression tests + ISO-catalog tests
+make test-bios # SeaBIOS boot, payload/page checks, shell and ACPI shutdown
 make test    # full QEMU/OVMF boot test (boots, drives the shell, reboots, shuts down)
 make font    # regenerate the embedded font
 make clean
@@ -49,12 +51,14 @@ CD/DVD needs **all** of:
 `tools/mkefiiso.py` builds exactly that:
 
 ```
-JarOS-0.4.0-x86_64.iso
-  ├─ El Torito catalog: validation entry (platform 0xEF)
-  │                      + UEFI boot entry -> LBA of jaros/efi.img
+JarOS-0.4.1-x86_64.iso
+  ├─ El Torito catalog: BIOS floppy-emulation entry -> jaros/bios.img
+  │                      + platform 0xEF no-emulation entry -> jaros/efi.img
+  ├─ hybrid MBR -> active partition at the embedded EFI image's sector LBA
   ├─ /EFI/BOOT/BOOTX64.EFI     (visible on ISO9660, for firmware that scans)
   ├─ /EFI/BOOT/KERNEL.ELF
-  └─ /jaros/efi.img            (FAT16: EFI/BOOT/BOOTX64.EFI + EFI/BOOT/KERNEL.ELF)
+  ├─ /jaros/bios.img           (2.88-MiB floppy, BIOS boot sector + stage2)
+  └─ /jaros/efi.img            (four payload files under EFI/BOOT)
 ```
 
 `tools/check_iso.py` verifies every layer (PVD, boot record, catalog
@@ -89,8 +93,9 @@ ld -T kernel/kernel.ld -nostdlib -o kernel.elf ...
 
 `-mno-red-zone` and `-mno-sse` keep the kernel safe under interrupts
 (handlers run on the interrupted stack), `mcmodel=kernel` matches the 2 MiB
-link base, and the linker script produces two page-aligned `PT_LOAD`
-segments the bootloader can place at their physical addresses.
+link base, and the linker script produces three page-aligned `PT_LOAD`
+segments for text, read-only data and data/BSS that the bootloader places
+at their physical addresses.
 
 ## Why a 2 MiB static kernel
 

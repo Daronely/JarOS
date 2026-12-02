@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Bootloader UEFI memory map acquisition.
+ * JarOS 0.4.1 - Bootloader UEFI memory map acquisition.
  */
 #ifndef JAROS_BL_MEMMAP_H
 #define JAROS_BL_MEMMAP_H

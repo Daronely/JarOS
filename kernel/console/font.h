@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - multi-size monospace bitmap font.
+ * JarOS 0.4.1 - multi-size monospace bitmap font.
  *
  * Five cell sizes (8x16 .. 16x32) so the `br` / `sr` shell commands can
  * step the terminal font up and down in small increments. The data blob

@@ -1,18 +1,16 @@
 ; ---------------------------------------------------------------------------
-; JarOS 0.4.0 - BIOS boot stage 1 (disk/MBR variant)
+; JarOS 0.4.1 - BIOS boot stage 1 (disk/MBR variant)
 ;
 ; Lives in the first 446 bytes of the MBR written by `install` (and in
 ; LBA 0 of the dd-ed ISO). Reads stage 2 from the reserved sectors of
 ; the JarOS FAT16 partition (LBA PART_START + 1 ..) with the BIOS
 ; extended-read service and jumps to it at 0x9000.
 ;
-; PART_START is 2048 on every disk JarOS creates; the ISO build does
-; not patch this file (mkefiiso.py writes the same 446 bytes into the
-; ISO's own MBR).
+; The active partition LBA comes from the MBR, so installed disks and
+; raw-written hybrid ISOs can use the same boot code.
 ; ---------------------------------------------------------------------------
 ORGVAL equ 0x7C00
 
-PART_START   equ 2048
 STAGE2_SECT  equ 20
 
 BITS 16
@@ -29,6 +27,10 @@ start:
     cld
 
     mov [boot_drive], dl
+    mov eax, [0x7C00 + 446 + 8]
+    test eax, eax
+    jz .fail
+    mov [part_start], eax
 
     mov si, msg_loading
     call puts
@@ -40,16 +42,17 @@ start:
     mov [dap+2], ax                 ; sectors to read
     mov word [dap+4], 0x9000        ; offset
     mov word [dap+6], 0             ; segment
-    mov eax, PART_START + 1
+    mov eax, [part_start]
+    inc eax
     mov [dap+8], eax                ; LBA low
     mov dword [dap+12], 0           ; LBA high
 
     mov si, dap
     mov ah, 0x42
     mov dl, [boot_drive]
+    push ds
     int 0x13
-    xor ax, ax                  ; int 13h may clobber DS - restore
-    mov ds, ax
+    pop ds
     jc .try_scan
 
     jmp .loaded
@@ -66,11 +69,12 @@ start:
     mov [boot_drive], al
 
     mov si, dap
+    mov word [dap+2], STAGE2_SECT
     mov ah, 0x42
     mov dl, [boot_drive]
+    push ds
     int 0x13
-    xor ax, ax                  ; int 13h may clobber DS - restore
-    mov ds, ax
+    pop ds
     jnc .loaded
 
     inc byte [scan_idx]
@@ -79,14 +83,12 @@ start:
 .loaded:
     ; sanity: stage 2 begins with its own signature word
     cmp word [0x9000], 0x4A4F       ; "JO" little-endian of "OJ"? (see below)
-    je .sig_ok
-    ; accept anyway when the drive answered - the signature check is a
-    ; soft guard, the loader validates everything else downstream
+    jne .fail
 .sig_ok:
     mov si, msg_go
     call puts
     mov dl, [boot_drive]
-    mov eax, PART_START
+    mov eax, [part_start]
     mov [0x500], eax                ; part_start for stage 2
     mov byte [0x504], dl
     jmp 0x0000:0x9000
@@ -127,6 +129,7 @@ msg_fail    db "[bios] stage1(disk): FATAL - cannot read stage2", 13, 10, 0
 
 scan_idx   db 0
 boot_drive db 0
+part_start dd 0
 
 align 8
 dap:    times 16 db 0

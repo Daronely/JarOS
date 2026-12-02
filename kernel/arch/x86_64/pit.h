@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Programmable Interval Timer (100 Hz).
+ * JarOS 0.4.1 - Programmable Interval Timer (100 Hz).
  */
 #ifndef JAROS_ARCH_PIT_H
 #define JAROS_ARCH_PIT_H

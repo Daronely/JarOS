@@ -24,7 +24,7 @@ def req(url, token, method="GET", data=None, content_type=None):
         r.add_header("Content-Type",
                      content_type or "application/octet-stream")
     try:
-        with urllib.request.urlopen(r, data=data) as resp:
+        with urllib.request.urlopen(r, data=data, timeout=120) as resp:
             body = resp.read()
             return resp.status, body
     except urllib.error.HTTPError as e:
@@ -47,10 +47,10 @@ def main():
     if status == 200:
         release_id = json.loads(body)["id"]
         print(f"rolling release exists: id {release_id}")
-    else:
+    elif status == 404:
         payload = json.dumps({
             "tag_name": TAG,
-            "target_commitish": "main",
+            "target_commitish": os.environ.get("GITHUB_SHA", "main"),
             "name": "Latest build (main)",
             "body": ("Rolling release: the ISO built from the most recent "
                      "push to main. For versioned releases see the tags."),
@@ -65,15 +65,33 @@ def main():
             return 1
         release_id = json.loads(body)["id"]
         print(f"created rolling release: id {release_id}")
+    else:
+        print(f"error: find release -> HTTP {status}", file=sys.stderr)
+        return 1
+
+    sha = os.environ.get("GITHUB_SHA")
+    if sha:
+        status, _ = req(f"{API}/repos/{repo}/git/refs/tags/{TAG}", token,
+                        method="PATCH", data=json.dumps({
+                            "sha": sha, "force": True,
+                        }).encode(), content_type="application/json")
+        if status != 200:
+            print(f"error: update rolling tag -> HTTP {status}", file=sys.stderr)
+            return 1
 
     # 2. delete any previous asset with the same name
     status, body = req(f"{API}/repos/{repo}/releases/{release_id}/assets",
                        token)
-    if status == 200:
-        for asset in json.loads(body):
-            if asset["name"] == iso_name:
-                del_status, _ = req(asset["url"], token, method="DELETE")
-                print(f"deleted old asset {iso_name}: {del_status}")
+    if status != 200:
+        print(f"error: list assets -> HTTP {status}", file=sys.stderr)
+        return 1
+    for asset in json.loads(body):
+        if asset["name"] == iso_name:
+            del_status, _ = req(asset["url"], token, method="DELETE")
+            if del_status != 204:
+                print(f"error: delete asset -> HTTP {del_status}", file=sys.stderr)
+                return 1
+            print(f"deleted old asset {iso_name}: {del_status}")
 
     # 3. upload the new ISO
     with open(iso_path, "rb") as f:

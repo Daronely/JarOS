@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Boot protocol shared between the custom UEFI bootloader
+ * JarOS 0.4.1 - Boot protocol shared between the custom UEFI bootloader
  * and the JarOS kernel.
  *
  * Hand-off contract (documented in docs/BOOT_PROTOCOL.md):

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Real Time Clock (CMOS).
+ * JarOS 0.4.1 - Real Time Clock (CMOS).
  */
 #ifndef JAROS_ARCH_RTC_H
 #define JAROS_ARCH_RTC_H

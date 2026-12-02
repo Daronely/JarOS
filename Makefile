@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# JarOS 0.4.0 - build system
+# JarOS 0.4.1 - build system
 #
 # The UEFI bootloader is a native PE32+ EFI application (built with a
 # Microsoft-ABI toolchain - clang/lld-link by default, mingw-w64 works too)
@@ -14,7 +14,7 @@
 #   make clean
 # ---------------------------------------------------------------------------
 
-VERSION := 0.4.0
+VERSION := $(shell sed -n 's/^\#define JAROS_VERSION_STRING "\(.*\)"/\1/p' include/jaros/version.h)
 ISO     := JarOS-$(VERSION)-x86_64.iso
 BUILD   := build
 TEST    := test
@@ -42,13 +42,13 @@ CC_KERN ?= gcc
 AS      := nasm
 LD_KERN ?= ld
 
-BOOT_CFLAGS := --target=x86_64-pc-windows-gnu -std=gnu17 -O2 -Wall -Wextra \
+BOOT_CFLAGS := --target=x86_64-pc-windows-gnu -std=gnu17 -O2 -Wall -Wextra -MMD -MP \
 	       -Wno-unused-parameter -ffreestanding -fno-stack-protector \
 	       -fno-builtin -fshort-wchar -fno-pie \
 	       -isystem $(GNU_INC1) -isystem $(GNU_INC2) -isystem $(GNU_INC3)
 BOOT_LDFLAGS := /entry:efi_main /subsystem:efi_application /nodefaultlib
 
-KERN_CFLAGS := -std=gnu17 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector \
+KERN_CFLAGS := -std=gnu17 -O2 -Wall -Wextra -MMD -MP -ffreestanding -fno-stack-protector \
 	      -fno-pic -fno-pie -fno-builtin -mno-red-zone -mno-mmx \
 	      -mno-sse -mno-sse2 -nostdlib -fno-omit-frame-pointer \
 	      -mcmodel=kernel
@@ -62,7 +62,7 @@ KERN_OBJ   := $(patsubst %.c,$(BUILD)/kernel/%.o,$(KERN_C_SRC))
 KERN_ASM   := kernel/arch/x86_64/entry.asm kernel/arch/x86_64/isr.asm
 KERN_AOBJ  := $(patsubst %.asm,$(BUILD)/kernel/%.o,$(KERN_ASM))
 
-.PHONY: all iso bios check test font clean dirs
+.PHONY: all iso bios check test test-unit test-bios font clean dirs
 
 dirs:
 	@mkdir -p $(BUILD)/bios $(BUILD)/boot $(BUILD)/kernel
@@ -95,7 +95,7 @@ BIOS2_OBJ := $(BUILD)/bios/stage2.o $(BUILD)/bios/stage2_main.o
 
 $(BUILD)/bios/stage2.o: boot/bios/stage2.asm | dirs
 	@mkdir -p $(dir $@)
-	$(AS) -f elf64 -o $@ $<
+	$(AS) -Werror=number-overflow -f elf64 -o $@ $<
 
 $(BUILD)/bios/stage2_main.o: boot/bios/stage2_main.c boot/bios/bios_ctx.h \
                              include/jaros/*.h | dirs
@@ -126,7 +126,7 @@ font:
 
 $(ISO): $(BUILD)/boot/BOOTX64.EFI $(BUILD)/kernel/kernel.elf \
         $(BUILD)/bios/stage2.bin $(BUILD)/bios/stage1f.bin \
-        $(BUILD)/bios/stage1d.bin
+        $(BUILD)/bios/stage1d.bin tools/mkefiiso.py tools/project_version.py
 	python3 tools/mkefiiso.py --output $@ \
 	    --bootloader $(BUILD)/boot/BOOTX64.EFI \
 	    --kernel $(BUILD)/kernel/kernel.elf \
@@ -141,6 +141,14 @@ check: $(ISO)
 
 test: $(ISO)
 	python3 tools/run_qemu_test.py $(ISO) --output-dir $(TEST)
+
+test-unit:
+	python3 tools/run_unit_tests.py
+
+test-bios: $(ISO)
+	python3 tools/run_bios_test.py $(ISO) --output-dir $(TEST)/bios
+
+-include $(KERN_OBJ:.o=.d) $(BOOT_OBJ:.obj=.d) $(BUILD)/bios/stage2_main.d
 
 clean:
 	rm -rf $(BUILD) $(TEST) $(ISO) isoroot

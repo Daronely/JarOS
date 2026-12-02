@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - JarOS live shell commands.
+ * JarOS 0.4.1 - JarOS live shell commands.
  *
  * Every command is real: hardware facts come from the boot protocol /
  * CPUID / UEFI memory map / RTC / ATA, the uptime comes from the PIT
@@ -204,8 +204,11 @@ static void cmd_sysinfo(int argc, char *argv[])
     kv("cpus", "%u logical", bi->cpu_logical_processors);
     kv("memory", "%llu MiB usable / %llu MiB total",
        bi->mem_usable_bytes >> 20, bi->mem_total_bytes >> 20);
-    kv("firmware", "UEFI %u.%u (%.24s)", bi->efi_revision >> 16,
-       bi->efi_revision & 0xFFFF, bi->fw_vendor);
+    if (bi->flags & JAROS_BOOT_F_BIOS_BOOT)
+        kv("firmware", "BIOS (%.24s)", bi->fw_vendor);
+    else
+        kv("firmware", "UEFI %u.%u (%.24s)", bi->efi_revision >> 16,
+           bi->efi_revision & 0xFFFF, bi->fw_vendor);
     kv("secure boot", "%s", bi->secure_boot == 1 ? "enabled"
        : bi->secure_boot == 0 ? "disabled" : "unknown");
     kv("graphics", "%ux%u, %u bpp", bi->fb_width, bi->fb_height, bi->fb_bpp);
@@ -341,9 +344,10 @@ static void cmd_bootinfo(int argc, char *argv[])
     kv("magic", "JAROSB01 (verified)");
     kv("protocol version", "%u", bi->protocol_version);
     kv("bootloader", "%s", bi->bootloader_version);
-    kv("boot mode", "UEFI");
-    kv("EFI revision", "%u.%u", bi->efi_revision >> 16,
-       bi->efi_revision & 0xFFFF);
+    kv("boot mode", "%s", bi->flags & JAROS_BOOT_F_BIOS_BOOT ? "BIOS" : "UEFI");
+    if (!(bi->flags & JAROS_BOOT_F_BIOS_BOOT))
+        kv("EFI revision", "%u.%u", bi->efi_revision >> 16,
+           bi->efi_revision & 0xFFFF);
     kv("memory map @", "0x%llx", bi->mmap_addr);
     kv("kernel base", "0x%llx", bi->kernel_phys_base);
     kv("kernel entry", "0x%llx", bi->kernel_entry);
@@ -561,7 +565,9 @@ static void cmd_install(int argc, char *argv[])
     }
     answer[ai] = 0;
     console_write("\n\n");
-    if (answer[0] != 'y' && answer[0] != 'Y') {
+    if (ai != 3 || (answer[0] != 'y' && answer[0] != 'Y') ||
+        (answer[1] != 'e' && answer[1] != 'E') ||
+        (answer[2] != 's' && answer[2] != 'S')) {
         out_gray("install cancelled - nothing was written.\n");
         return;
     }

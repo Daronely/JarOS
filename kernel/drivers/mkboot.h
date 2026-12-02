@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - MBR + FAT16 volume builder (the disk side of `install`).
+ * JarOS 0.4.1 - MBR + FAT16 volume builder (the disk side of `install`).
  *
  * `install` asks this module to turn a raw hard disk into a JarOS boot
  * volume:

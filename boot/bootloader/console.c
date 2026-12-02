@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Bootloader console / UI.
+ * JarOS 0.4.1 - Bootloader console / UI.
  */
 #include "console.h"
 #include "serial.h"

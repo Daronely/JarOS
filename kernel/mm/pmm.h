@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Kernel physical memory manager (bump allocator).
+ * JarOS 0.4.1 - Kernel physical memory manager (bump allocator).
  */
 #ifndef JAROS_PMM_H
 #define JAROS_PMM_H

@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Bootloader ELF64 kernel loading.
+ * JarOS 0.4.1 - Bootloader ELF64 kernel loading.
  *
  * The kernel is a static ELF64 executable (ET_EXEC, EM_X86_64) linked
  * at 2 MiB physical by kernel/kernel.ld. Segments are copied to their
@@ -9,6 +9,7 @@
 #include "elfload.h"
 #include "context.h"
 #include "serial.h"
+#include "jaros/elf_validate.h"
 
 /* ---------------------------------------------------------------- */
 /* ELF64 definitions (from the System V ABI, written from scratch)  */
@@ -144,6 +145,8 @@ EFI_STATUS elf_read(struct kernel_image *k, EFI_HANDLE device)
 
 EFI_STATUS elf_validate(const struct kernel_image *k)
 {
+    if (!k || !jaros_elf_valid(k->file, k->file_size))
+        return EFI_UNSUPPORTED;
     if (k->file_size < sizeof(Elf64_Ehdr))
         return EFI_UNSUPPORTED;
     const Elf64_Ehdr *eh = (const Elf64_Ehdr *)k->file;

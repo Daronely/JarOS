@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - Kernel physical memory manager.
+ * JarOS 0.4.1 - Kernel physical memory manager.
  *
  * The UEFI memory map (snapshot taken right before ExitBootServices) is
  * parsed to find usable RAM. The largest free region above the kernel
@@ -20,7 +20,15 @@ int pmm_init(struct jaros_boot_info *bi)
 {
     heap_start = heap_end = heap_ptr = 0;
 
+    if (!bi || !bi->mmap_addr ||
+        bi->mmap_desc_size < sizeof(struct jaros_memory_descriptor) ||
+        bi->mmap_size % bi->mmap_desc_size != 0 ||
+        bi->mmap_addr > UINT64_MAX - bi->mmap_size)
+        return -1;
+
     uint64_t k_end = ((uint64_t)(uintptr_t)__kernel_end + 0xFFF) & ~0xFFFULL;
+    if ((bi->flags & JAROS_BOOT_F_BIOS_BOOT) && bi->kernel_stack_top > k_end)
+        k_end = (bi->kernel_stack_top + 0xFFF) & ~0xFFFULL;
 
     uint64_t best_start = 0, best_size = 0;
 
@@ -30,7 +38,17 @@ int pmm_init(struct jaros_boot_info *bi)
         if (d->type != JAROS_MEM_USABLE)
             continue;
         uint64_t start = d->physical_start;
+        if (d->page_count > UINT64_MAX / 4096ULL)
+            continue;
         uint64_t size = d->page_count * 4096ULL;
+        if (start > UINT64_MAX - size)
+            continue;
+        if (bi->flags & JAROS_BOOT_F_BIOS_BOOT) {
+            if (start >= (1ULL << 32))
+                continue;
+            if (size > (1ULL << 32) - start)
+                size = (1ULL << 32) - start;
+        }
 
         if (start < k_end) {
             if (start + size <= k_end)
@@ -65,9 +83,11 @@ void *pmm_alloc(uint64_t size)
 {
     if (size == 0)
         size = 1;
+    if (!heap_start || size > UINT64_MAX - 15)
+        return (void *)0;
     size = (size + 15) & ~15ULL;
 
-    if (heap_ptr + size > heap_end)
+    if (size > heap_end - heap_ptr)
         return (void *)0;
 
     void *p = (void *)(uintptr_t)heap_ptr;

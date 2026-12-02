@@ -1,5 +1,5 @@
 /*
- * JarOS 0.4.0 - ATA/ATAPI disk driver (PIO mode, primary + secondary
+ * JarOS 0.4.1 - ATA/ATAPI disk driver (PIO mode, primary + secondary
  * channels, up to 4 disks).
  *
  * Used by the `install` command to stamp a bootable hard disk. PIO is
@@ -40,7 +40,7 @@ int ata_probe(void);
 /* Disk lookup by index (0..ATA_MAX_DISKS-1); NULL when absent. */
 struct ata_disk *ata_get(int idx);
 
-/* Synchronous CHS-free LBA28/48 read/write, whole sectors.
+/* Synchronous CHS-free LBA28/48 read/write, 1..255 512-byte sectors.
  * Returns number of sectors transferred, or a negative error. */
 int ata_read(struct ata_disk *d, uint64_t lba, void *buf, int count);
 int ata_write(struct ata_disk *d, uint64_t lba, const void *buf, int count);

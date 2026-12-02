@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; JarOS 0.4.0 - BIOS boot stage 1 (floppy-emulation variant)
+; JarOS 0.4.1 - BIOS boot stage 1 (floppy-emulation variant)
 ;
 ; Loaded by the BIOS at 0x7C3E (spliced after the FAT BPB by
 ; mkefiiso.py) from the emulated 2.88 MB floppy drive
@@ -72,9 +72,9 @@ start:
     mov dl, [boot_drive]
     mov al, 1                   ; read 1 sector per iteration
     mov ah, 0x02
+    push ds
     int 0x13
-    xor ax, ax                  ; ... and DS and CX - restore everything
-    mov ds, ax                  ; from memory, never from registers
+    pop ds
     jc .read_fail
     add word [dst], 512         ; next destination byte (20 sectors fit
                                 ; in one 64 KiB segment - no wrap case)
