@@ -677,7 +677,7 @@ static const struct cmd_entry {
     { "echo",     cmd_echo,     "print the given text" },
     { "date",     cmd_date,     "show RTC date/time" },
     { "history",  cmd_history,  "show the command history" },
-    { "diskinfo",  cmd_diskinfo, "list detected ATA disks" },
+    { "diskinfo", cmd_diskinfo, "list detected ATA disks" },
     { "install",  cmd_install,  "install JarOS to the hard disk" },
     { "br",       cmd_br,       "bigger terminal font" },
     { "sr",       cmd_sr,       "smaller terminal font" },
