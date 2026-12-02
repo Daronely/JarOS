@@ -13,10 +13,19 @@
 
 [![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
 [![Version](https://img.shields.io/badge/version-0.4.0%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
+[![Firmware](https://img.shields.io/badge/boot-UEFI%20%2B%20BIOS%20(CSM)-76B900)](docs/BUILD.md)
+[![Tests](https://img.shields.io/badge/QEMU%20tests-44%2F44%20PASS-33C355)](docs/TESTING.md)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24743692.svg)](https://doi.org/10.5281/zenodo.24743692)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0009--0533--6666-A6CE39)](https://orcid.org/0009-0009-0533-6666)
 
-[English](README.md) | فارسی
+<div dir="ltr">
+
+[![Download ISO](https://img.shields.io/badge/⬇_Download-JarOS--0.4.0--x86__64.iso-FFB000?style=for-the-badge)](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.0-x86_64.iso)
+[![Paper](https://img.shields.io/badge/Paper-The_Universe_in_a_Jar-9C6ADE?style=for-the-badge)](docs/papers/JarOS_Paper_FA.pdf)
+
+</div>
+
+[English](README.md) | فارسی | [وب‌سایت](https://jx3.ir/)
 
 </div>
 
@@ -62,17 +71,16 @@ JarOS Live Shell  (interactive, this repo)
 |:---:|:---:|
 | <img src="docs/assets/boot.png" width="420" alt="رابط بوت کهربایی JarOS با بررسی‌های واقعی سخت‌افزار"> | <img src="docs/assets/shell.png" width="420" alt="شل زندهٔ JarOS با لوگوی شیشهٔ مربای باز"> |
 
-| `install` — یک نصب‌کنندهٔ واقعی | |
+| `install` — یک نصب‌کنندهٔ واقعی | لوگوی شیشهٔ باز |
 |:---:|:---:|
-| <img src="docs/assets/install.png" width="420" alt="دستور install در حال نوشتن MBR و FAT16 روی هارددیسک"> | |
+| <img src="docs/assets/install.png" width="420" alt="دستور install در حال نوشتن MBR و FAT16 روی هارددیسک"> | <img src="docs/assets/logo.png" width="420" alt="لوگوی JarOS: یک شیشهٔ مربای باز با نوشتهٔ JarOS کنارش"> |
 
 ## امتحانش کنید (۳ گام)
 
 ۱. **ایزو را بردارید** — فایل `JarOS-0.4.0-x86_64.iso` را از
    [آخرین Release](https://github.com/Daronely/JarOS/releases) بگیرید —
    بعد از **هر** push روی `main` یک ایزوی تازه به Release اضافه می‌شود،
-   پس همیشه به‌روز است. (یا آرتیفکت `JarOS-0.4.0-x86_64-ISO` از هر
-   اجرای [Actions](https://github.com/Daronely/JarOS/actions).)
+   پس همیشه به‌روز است.
 
 ۲. **یک ماشین مجازی بسازید** — VMware Workstation Pro: نوع
    *Linux / Other Linux 5.x kernel 64-bit*، فریم‌ور **UEFI** (بدون Secure
@@ -83,10 +91,10 @@ JarOS Live Shell  (interactive, this repo)
 ۳. **روشن کنید** ← رابط بوت کهربایی با مراحل واقعی `[ OK ]` ←
    `jaros@live:~$`. دستور `help` را بزنید؛ بعد `install` و تأیید با
    `yes` — JarOS بوت‌لودر و کرنل خودش را روی هارددیسک می‌نویسد. CD را
-   قطع کنید و دوباره روشن کنید: ماشین خودش از هارد بوت می‌شود.
+   قطع کنید و دوباره روشن کنید: ماشین **خودش، از دیسک خودش** بوت می‌شود.
 
-بدون VMware؟ در QEMU اجرایش کنید — همان تنظیمی که تست خودکار استفاده
-می‌کند:
+<details>
+<summary><b>بدون VMware؟ در QEMU اجرایش کنید</b> — همان تنظیمی که تست خودکار استفاده می‌کند</summary>
 
 <div dir="ltr">
 
@@ -102,6 +110,22 @@ qemu-system-x86_64 -machine pc -m 512 -vga std \
 ```
 
 </div>
+</details>
+
+<details>
+<summary><b>نوشتن ایزو روی فلش USB</b> — روی UEFI و BIOS هر دو بوت می‌شود</summary>
+
+ایزو یک MBR ایزوهایبرید دست‌ساز دارد: با `dd` روی فلش بریزید و روی هر دو
+نسل فریم‌ور بوت می‌شود.
+
+<div dir="ltr">
+
+```bash
+sudo dd if=JarOS-0.4.0-x86_64.iso of=/dev/sdX bs=4M status=progress && sync
+```
+
+</div>
+</details>
 
 > **دستور `install` پیام «no ATA hard disks detected on this machine»
 > می‌دهد؟** درایور ATA نصب‌کننده فعلاً فقط دیسک‌های باس قدیمی IDE را
@@ -110,7 +134,13 @@ qemu-system-x86_64 -machine pc -m 512 -vga std \
 > را با `if=ide` وصل کنید (همان‌طور که در بلوک بالا آمده). بعد دوباره
 > `install` را بزنید.
 
-راهنمای کامل VMware همراه با رفع اشکال: [docs/VMWARE.md](docs/VMWARE.md)
+> **VMware پیام «Cannot connect the virtual device sata0:1» می‌دهد؟**
+> جواب **No** بدهید و بعد درایو CD/DVD خراب را درست کنید:
+> VM Settings → CD/DVD → *Use ISO image file* (یا درایو را حذف و دوباره
+> اضافه کنید). راه‌حل کامل در
+> [جدول رفع اشکال](docs/VMWARE.md#troubleshooting).
+
+راهنمای کامل VMware: [docs/VMWARE.md](docs/VMWARE.md)
 
 ## ساخت از سورس
 
@@ -125,23 +155,54 @@ make iso     # -> JarOS-0.4.0-x86_64.iso
 
 </div>
 
-دستور `make check` ساختار ایزو را اعتبارسنجی می‌کند؛ `make test` ایزو را
-زیر QEMU + OVMF بوت می‌کند و کل شل را می‌سنجد — ۴۴ بررسی، شامل نصب کامل
-و بوت سرد از دیسک نصب‌شده. جزئیات بیشتر: [docs/BUILD.md](docs/BUILD.md).
+| هدف | چه کاری می‌کند |
+|---|---|
+| `make iso` | ساخت بوت‌لودر + کرنل + مراحل BIOS و بسته‌بندی ایزوی دو-بوته |
+| `make check` | اعتبارسنجی ساختار ایزو (El Torito ×2، FAT16، PE32+، ELF64) |
+| `make test` | بوت زیر QEMU + OVMF و سنجش کل شل — **۴۴ بررسی**، شامل نصب و بوت سرد از دیسک، با اسکرین‌شات و لاگ سریال در `test/` |
+| `make font` | بازتولید فونت بیت‌مپی ۵-اندازهٔ داخلی از یک TTF سیستمی |
+
+جزئیات بیشتر: [docs/BUILD.md](docs/BUILD.md).
 
 ## داخل شیشه چیست؟
 
 | لایه | چه چیزی واقعی است |
 |---|---|
-| **بوت‌لودر** (`boot/`) | برنامهٔ PE32+ خودنویس (بدون EDK2 و gnu-efi) با رابط بوت سه‌مرحله‌ای و نوار پیشرفت واقعی؛ اعتبارسنجی کامل ELF64 — به‌علاوه مسیر بوت BIOS نوشته‌شده از صفر (۰.۴.۰) |
-| **کرنل** (`kernel/`) | ELF64 آزاد در ۲ مگابایت: GDT/IDT، مدیریت استثنا، PIC/PIT/RTC، کیبورد PS/2 با وقفه، کنسول فریم‌بافر با ۵ اندازهٔ فونت، درایور ATA/ATAPI، مدیریت توان |
+| **بوت‌لودر** (`boot/`) | برنامهٔ PE32+ خودنویس (بدون EDK2 و gnu-efi) با رابط بوت سه‌مرحله‌ای و نوار پیشرفت واقعی؛ اعتبارسنجی کامل ELF64 — به‌علاوه مسیر بوت BIOS نوشته‌شده از صفر (۰.۴.۰): مرحلهٔ ۱۶-بیتی real mode، خواننده‌های CHS و LBA، unreal mode ← long mode، پردازندهٔ C شصت‌وچهار-بیتی |
+| **کرنل** (`kernel/`) | ELF64 آزاد در ۲ مگابایت: GDT/IDT، مدیریت استثنا با دامپ رجیسترها، PIC/PIT/RTC، کیبورد PS/2 با وقفه، کنسول فریم‌بافر با ۵ اندازهٔ فونت و گلیف‌های جدول‌کشی، درایور ATA/ATAPI و نوشتن FAT16، مدیریت توان EFI و ACPI |
 | **شل زنده** (`shell/`) | `jaros@live:~$` با ویرایش خط و تاریخچهٔ دستورها؛ ۱۹ دستور واقعی از جمله `install` که MBR و فایل‌سیستم FAT16 واقعی می‌نویسد و فریم‌ور واقعی خودش بوتش می‌کند |
 
-## مقاله
+### ۱۹ دستور شل
+
+`help` · `about` · `version` · `sysinfo` · `cpuinfo` · `meminfo` · `bootinfo`
+· `diskinfo` · `uptime` · `date` · `echo` · `history` · `clear` · `reboot`
+· `shutdown` · `hiss` (خاموش‌کردن) · `br` / `sr` (فونت بزرگ‌تر/کوچک‌تر) ·
+`install`
+
+هر مقداری که چاپ می‌کنند، موقع اجرا از خود سخت‌افزار خوانده می‌شود — هیچ
+رشتهٔ از-پیش‌نوشته‌شده‌ای در کار نیست.
+
+## واقعاً تست شده
+
+هارنس خودکار (`tools/run_qemu_test.py`) ایزو را با OVMF بوت می‌کند،
+کلیدهای واقعی PS/2 را از طریق QMP می‌فرستد و روی لاگ سریال ادعا می‌سازد:
+
+- ✅ ۴۴/۴۴ بررسی سبز (ساختار، بوت، شل، نصب‌کننده، بوت سرد)
+- ✅ `install` واقعاً MBR و FAT16 می‌نویسد ← ماشین **بدون ایزو، از دیسک خودش بوت می‌شود**
+- ✅ `reboot` واقعاً ری‌استارت می‌کند، `shutdown` و `hiss` واقعاً خاموش می‌کنند (ACPI S5)
+- ✅ برای هر مرحله اسکرین‌شات و لاگ سریال گرفته می‌شود (`test/` بعد از `make test`)
+
+## مقاله — «کیهان داخل یک شیشه»
 
 JarOS با یک مقالهٔ منتشرشده همراه است —
 «The Jar Hypothesis: An Exploration of Reality, Existence, and the Universe
-Within a Jar» نوشتهٔ امیرعلی قددوسی (Amirali Ghoddousi)، ۲۰۲۶:
+Within a Jar» نوشتهٔ امیرعلی قددوسی (Amirali Ghoddousi)، ۲۰۲۶. مقاله یک
+پرسش عامیانه را جدی می‌گیرد: *اگر یک تیله داخل شیشهٔ شیشه‌ای بیندازیم و
+درش را ببندیم، مگر یک کیهان نساخته‌ایم؟* — و چهار اصل ابطال‌پذیر از آن
+استخراج می‌کند (شیشه = جداسازی، درِ شیشه = رابط سیستم‌کال باریک، تیله =
+واحد اجرا، طبقه = زمان‌بند)، هرکدام با تناظر یک‌به‌یک با مکانیزم‌های
+کرنل. فلسفه به تست پذیرش تبدیل می‌شود: جداسازی، کامل‌بودن رابط،
+قابل‌شمردن، متناهی‌بودن.
 
 - متن کامل در Zenodo: [10.5281/zenodo.24743692](https://zenodo.org/records/24743692) (CC BY 4.0)
 - نویسنده: [ORCID 0009-0009-0533-6666](https://orcid.org/0009-0009-0533-6666)
@@ -151,18 +212,37 @@ Within a Jar» نوشتهٔ امیرعلی قددوسی (Amirali Ghoddousi)، ۲
 
 | سند | محتوا |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | معماری، جریان بوت، تصمیم‌های طراحی |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | معماری، جریان بوت، تصمیم‌های طراحی، نقشهٔ راه |
 | [docs/BOOT_PROTOCOL.md](docs/BOOT_PROTOCOL.md) | قرارداد بوت‌لودر ↔ کرنل |
 | [docs/BUILD.md](docs/BUILD.md) | سیستم ساخت، ساختار ایزو، ابزارها |
 | [docs/SHELL.md](docs/SHELL.md) | مرجع دستورها |
-| [docs/VMWARE.md](docs/VMWARE.md) | راهنمای VMware Workstation Pro |
+| [docs/VMWARE.md](docs/VMWARE.md) | راهنمای VMware + رفع اشکال |
 | [docs/TESTING.md](docs/TESTING.md) | تست خودکار چه چیزهایی را می‌سنجد |
+
+## سوال‌های پرتکرار
+
+**این یک توزیع لینوکس است؟** نه. هیچ لینوکسی در آن نیست — نه در مسیر بوت،
+نه در userland، حتی یک libc هم نه. کرنل یک ELF64 آزاد است که با
+`-nostdlib -fno-builtin` ساخته می‌شود.
+
+**می‌توانم سیستم اصلی‌ام باشد؟** هنوز نه — نسخهٔ 0.4.0 عمداً یک سیستم
+زنده است: بوت کنید، بگردید، روی دیسک نصب کنید. شبکه، SMP و userland
+ماندگار در نقشهٔ راه هستند (بخش ۷ مقاله هر مایل‌استون را به اصلش گره
+زده است).
+
+**چرا هارددیسک فقط IDE است؟** نصب‌کنندهٔ 0.4.0 از درایور ATA PIO قدیمی
+می‌نویسد. مسیرهای NVMe/AHCI مایل‌استون M2 نقشهٔ راه‌اند؛ مسیر نصب از
+سمت فریم‌ور UEFI از قبل باس‌های دیگر را پوشش می‌دهد.
+
+**روی سخت‌افزار واقعی بوت می‌شود؟** روی OVMF (پیاده‌سازی مرجع UEFI) و
+SeaBIOS تست شده است. رفتارهای عجیب ماشین‌های واقعی دقیقاً همان
+گزارش‌هایی است که کمک می‌کند — لاگ سریال را ضمیمه کنید؛ چون همهٔ مراحل
+روی COM1 لاگ می‌شوند، دقیق قابل تشخیص است.
 
 ## دامنهٔ نسخهٔ 0.4.0 (عمداً)
 
 مینیمال اما واقعی: بدون دسکتاپ، شبکه و محیط گرافیکی — معماری برای
-افزودن همهٔ آن‌ها جای تمیز گذاشته است (نقشهٔ راه در
-[ARCHITECTURE.md](docs/ARCHITECTURE.md)). هرچه پیاده شده واقعی است: مقادیر
+افزودن همهٔ آن‌ها جای تمیز گذاشته است. هرچه پیاده شده واقعی است: مقادیر
 از سخت‌افزار خوانده می‌شوند، `uptime` وقفه‌های واقعی تایمر را می‌شمارد،
 `reboot` واقعاً ری‌استارت می‌کند و `install` یک MBR و FAT16 واقعی
 می‌نویسد.
@@ -171,5 +251,15 @@ Within a Jar» نوشتهٔ امیرعلی قددوسی (Amirali Ghoddousi)، ۲
 
 MIT — [LICENSE](LICENSE). فونت داخلی از DejaVu Sans Mono رندر شده
 (توزیع آزاد؛ ببینید [tools/mkfont.py](tools/mkfont.py)).
+
+---
+
+<div dir="rtl" align="center">
+
+**JarOS** · یک شیشهٔ باز، یک سیستم‌عامل، یک کیهان کوچک.
+
+[⬇ دانلود ایزو](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.0-x86_64.iso) ·
+[📄 خواندن مقاله](https://zenodo.org/records/24743692) ·
+[🌐 وب‌سایت](https://jx3.ir/)
 
 </div>
