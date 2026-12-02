@@ -10,6 +10,9 @@ jobs:
   build:
     name: Build and validate the ISO
     runs-on: ubuntu-latest
+    permissions:
+      # the publish step attaches the ISO to the rolling 'latest' release
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
