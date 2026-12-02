@@ -459,6 +459,8 @@ static void cmd_diskinfo(int argc, char *argv[])
     int n = ata_probe();
     if (n == 0) {
         out_red("diskinfo: no ATA disks detected\n");
+        out_gray("(the ATA driver probes the legacy IDE bus only - NVMe,\n"
+                 "SATA/AHCI, SCSI and USB disks are not listed yet)\n");
         return;
     }
     out_green("DETECTED DISKS\n\n");
@@ -498,7 +500,16 @@ static void cmd_install(int argc, char *argv[])
     /* 2 - target disk ------------------------------------------------- */
     int n = ata_probe();
     if (n == 0) {
-        out_red("install: no ATA hard disks detected on this machine\n");
+        out_red("install: no ATA hard disks detected on this machine\n\n");
+        out_gray("The installer writes to disks on the legacy ATA/IDE bus.\n"
+                 "NVMe, SATA/AHCI, SCSI and USB disks are not visible\n"
+                 "to it yet.\n\n");
+        out_amber("How to give the installer a target disk:\n");
+        out_gray("  VMware : VM Settings -> Add -> Hard Disk -> Bus: IDE\n"
+                 "  QEMU   : -hda jaros.img  or\n"
+                 "           -drive file=jaros.img,format=raw,if=ide\n\n"
+                 "Then reboot this live ISO and run 'install' again.\n");
+        klog("[install] no ATA disk found (IDE bus empty)\n");
         return;
     }
 
@@ -666,7 +677,7 @@ static const struct cmd_entry {
     { "echo",     cmd_echo,     "print the given text" },
     { "date",     cmd_date,     "show RTC date/time" },
     { "history",  cmd_history,  "show the command history" },
-    { "diskinfo", cmd_diskinfo, "list detected ATA disks" },
+    { "diskinfo",  cmd_diskinfo, "list detected ATA disks" },
     { "install",  cmd_install,  "install JarOS to the hard disk" },
     { "br",       cmd_br,       "bigger terminal font" },
     { "sr",       cmd_sr,       "smaller terminal font" },
