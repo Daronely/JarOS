@@ -93,8 +93,8 @@ make font     # regenerate kernel/console/font.c (5 sizes, box glyphs)
 ```
 
 Toolchain notes: the bootloader is clang+lld-link with GNU headers via
-`-isystem /usr/lib/gcc/x86_64-linux-gnu/14/include
--isystem /usr/include/x86_64-linux-gnu -isystem /usr/include` (see Makefile).
+`-isystem $(GNU_INC1) -isystem $(GNU_INC2) -isystem $(GNU_INC3)`
+(GNU_INC1 auto-detected from the local gcc — see Makefile).
 
 ## Version bump checklist
 
@@ -187,3 +187,12 @@ buffer to the screen after the read failure.
   columns for the same 64-col reason.
 - The README screenshot table was dropped: test/screenshots/*.png are
   not tracked in git (make test generates them locally only).
+- CI fixed (first green build since the dual-boot commits): (1) Makefile
+  GNU_INC1 is now auto-detected via `gcc -print-file-name=include` -
+  ubuntu-latest moved to Ubuntu 26.04 (GCC 15) in Oct-Nov 2026 and the
+  hard-coded ".../14/include" path broke the clang bootloader compile;
+  both CFLAGS also pin -std=gnu17 (gcc 15 / clang 21 default to gnu23).
+  (2) tools/check_iso.py now understands the DUAL El Torito catalog: a
+  BIOS floppy-emulation entry under platform 0x00 is expected, only a
+  platform-0xEF entry must be no-emulation - the old single-layout
+  checker rejected the BIOS entry and failed `make check`.
