@@ -60,11 +60,11 @@ static void banner_jar(void)
 {
     console_set_color(JCOL_AMBER, JCOL_BG);
     console_write("       ____\n");
-    console_write("      /    \\n");
+    console_write("      /    \\\n");
     console_write("     (______)\n");        /* the lid, off the jar */
     console_write("\n\n");                   /* the open gap */
     console_write(" .-~~~~~~~~~~~~-.\n");
-    console_write("/                \\n");
+    console_write("/                \\\n");
     console_write("|");
     console_set_color(JCOL_WHITE, JCOL_BG);
     console_write("   ~ JarOS ~    ");        /* the label */
