@@ -19,7 +19,7 @@ ISO     := JarOS-$(VERSION)-x86_64.iso
 BUILD   := build
 TEST    := test
 
-# ---- toolchain selection --------------------------------------------------
+# ---- toolchain selection ------------------------------------------------
 # Bootloader: clang with lld-link (PE32+). Override on the command line if
 # your clang/lld live elsewhere, e.g.
 #   make iso CC_BOOT=clang-19 LD_BOOT=lld-link-19
@@ -88,7 +88,7 @@ $(BUILD)/boot/%.obj: boot/bootloader/%.c boot/efi.h include/jaros/*.h
 $(BUILD)/boot/BOOTX64.EFI: $(BOOT_OBJ)
 	$(LD_BOOT) $(BOOT_LDFLAGS) /out:$@ $^
 
-# ---- BIOS boot path (16-bit real mode + long mode) -----------------------
+# ---- BIOS boot path (16-bit real mode + long mode) ----------------------
 # stage2: hand-written asm (entry, BIOS collectors) + C finisher, linked
 # flat at 0x9000 and written into the reserved sectors of the boot volume.
 BIOS2_OBJ := $(BUILD)/bios/stage2.o $(BUILD)/bios/stage2_main.o
