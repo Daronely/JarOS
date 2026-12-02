@@ -10,3 +10,4 @@ isoroot/
 *~
 .DS_Store
 test/harddisk.img
+__pycache__/
