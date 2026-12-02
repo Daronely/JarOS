@@ -14,7 +14,7 @@
 #   make clean
 # ---------------------------------------------------------------------------
 
-VERSION := 0.3.0
+VERSION := 0.4.0
 ISO     := JarOS-$(VERSION)-x86_64.iso
 BUILD   := build
 TEST    := test
@@ -27,9 +27,12 @@ CC_BOOT ?= clang
 LD_BOOT ?= lld-link
 
 # GNU header chain for the windows-target freestanding build (stdint.h /
-# stddef.h & friends live in the GCC + glibc include trees). Override if
-# your GCC reports a different path (`gcc -print-search-dir`).
-GNU_INC1 ?= /usr/lib/gcc/x86_64-linux-gnu/14/include
+# stddef.h & friends live in the GCC + glibc include trees). GNU_INC1 is
+# auto-detected from the local gcc so the build does not depend on one
+# specific GCC minor version (CI runners move: ubuntu-latest now ships
+# GCC 15; the old hard-coded ".../14/include" only matched gcc-14).
+# Override on the command line if a non-gcc toolchain is used.
+GNU_INC1 ?= $(shell gcc -print-file-name=include)
 GNU_INC2 ?= /usr/include/x86_64-linux-gnu
 GNU_INC3 ?= /usr/include
 
@@ -39,13 +42,13 @@ CC_KERN ?= gcc
 AS      := nasm
 LD_KERN ?= ld
 
-BOOT_CFLAGS := --target=x86_64-pc-windows-gnu -O2 -Wall -Wextra \
+BOOT_CFLAGS := --target=x86_64-pc-windows-gnu -std=gnu17 -O2 -Wall -Wextra \
 	       -Wno-unused-parameter -ffreestanding -fno-stack-protector \
 	       -fno-builtin -fshort-wchar -fno-pie \
 	       -isystem $(GNU_INC1) -isystem $(GNU_INC2) -isystem $(GNU_INC3)
 BOOT_LDFLAGS := /entry:efi_main /subsystem:efi_application /nodefaultlib
 
-KERN_CFLAGS := -O2 -Wall -Wextra -ffreestanding -fno-stack-protector \
+KERN_CFLAGS := -std=gnu17 -O2 -Wall -Wextra -ffreestanding -fno-stack-protector \
 	      -fno-pic -fno-pie -fno-builtin -mno-red-zone -mno-mmx \
 	      -mno-sse -mno-sse2 -nostdlib -fno-omit-frame-pointer \
 	      -mcmodel=kernel

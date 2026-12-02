@@ -93,8 +93,8 @@ make font     # regenerate kernel/console/font.c (5 sizes, box glyphs)
 ```
 
 Toolchain notes: the bootloader is clang+lld-link with GNU headers via
-`-isystem /usr/lib/gcc/x86_64-linux-gnu/14/include
--isystem /usr/include/x86_64-linux-gnu -isystem /usr/include` (see Makefile).
+`-isystem $(GNU_INC1) -isystem $(GNU_INC2) -isystem $(GNU_INC3)`
+(GNU_INC1 auto-detected from the local gcc — see Makefile).
 
 ## Version bump checklist
 
@@ -162,3 +162,37 @@ geometry (80 cyl x 2 heads x 36 sectors); (2) the VBE 4F01 probe rejects
 every mode on QEMU std VGA - verify the mode-attribute checks (LFB bit
 0x80) and the mode-list walk; (3) a stray puts dumps the raw directory
 buffer to the screen after the read failure.
+
+## 2026-12-02 session: README revamp, paper links, jar logo, install hints
+
+- README.md / README.fa.md redesigned around the open-jam-jar ASCII logo
+  (the JarOS logo, 18 cols wide, hand-drawn). Quick start is now "Try it
+  in 3 steps" and explicitly calls out the IDE-disk requirement.
+- Paper links added (README.md, README.fa.md, docs/papers/README.md +
+  header badges): Zenodo DOI 10.5281/zenodo.24743692 (record 24743692,
+  "The Jar Hypothesis: An Exploration of Reality, Existence, and the
+  Universe Within a Jar", v1 2026-12-02, CC BY 4.0) and the author ORCID
+  0009-0009-0533-6666 (Amirali Ghoddousi).
+- README.fa.md: EVERY code fence / ASCII block must stay wrapped in
+  <div dir="ltr"> - GitHub otherwise lays LTR code out right-to-left
+  inside the RTL container (the "bash text looks reversed" bug; fixed
+  this session). The same applies to any future Persian doc with code.
+- Shell banner (shell/shell.c, banner_jar()): the jar logo is drawn in
+  the live shell - amber glass, white label, red jam using the shade
+  glyph byte 0x97 (151 = medium shade). Keep banner art <= 44 columns
+  wide: the largest font leaves only 64 columns.
+- install/diskinfo "no ATA disk" messages (shell/commands.c) now explain
+  that only the legacy IDE bus is probed and how to attach an IDE disk
+  in VMware (Bus: IDE) / QEMU (if=ide). Keep shell message lines <= 60
+  columns for the same 64-col reason.
+- The README screenshot table was dropped: test/screenshots/*.png are
+  not tracked in git (make test generates them locally only).
+- CI fixed (first green build since the dual-boot commits): (1) Makefile
+  GNU_INC1 is now auto-detected via `gcc -print-file-name=include` -
+  ubuntu-latest moved to Ubuntu 26.04 (GCC 15) in Oct-Nov 2026 and the
+  hard-coded ".../14/include" path broke the clang bootloader compile;
+  both CFLAGS also pin -std=gnu17 (gcc 15 / clang 21 default to gnu23).
+  (2) tools/check_iso.py now understands the DUAL El Torito catalog: a
+  BIOS floppy-emulation entry under platform 0x00 is expected, only a
+  platform-0xEF entry must be no-emulation - the old single-layout
+  checker rejected the BIOS entry and failed `make check`.

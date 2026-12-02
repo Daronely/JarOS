@@ -86,48 +86,56 @@ def check_catalog(data, catalog_lba):
     #   single platform: validation (platform id) + default entry (0x88)
     #   multi platform:  validation + section headers (0x90/0x91 with
     #                    own platform ids) + section entries (0x88/0x44)
-    uefi_platform = platform == 0xEF
+    # JarOS 0.4.0 ships the dual layout: one BIOS floppy-emulation entry
+    # under platform 0x00 (El Torito floppy emulation - the most
+    # compatible legacy BIOS boot method) and one UEFI no-emulation
+    # entry under platform 0xEF. Emulation is only a defect on the UEFI
+    # entry; the BIOS entry is *expected* to be floppy-emulated.
     imgs = []
+    section_platform = platform         # platform of the current section
     off = 32
     while off + 32 <= len(cat):
         e = cat[off:off + 32]
         kind = e[0]
         if kind == 0x00:
             break
-        if kind in (0x90, 0x91):        # section header
-            if e[1] == 0xEF:
-                uefi_platform = True
-            if kind == 0x91:
-                pass                     # last section header
+        if kind in (0x90, 0x91):        # section header (0x91 = last one)
+            section_platform = e[1]
         elif kind in (0x88, 0x44):      # (default|section) boot entry
             media = e[15] & 0x0F         # 0 = no emulation
             lba = struct.unpack_from("<I", e, 8)[0]
             count = struct.unpack_from("<H", e, 6)[0]
-            imgs.append((lba, count, media))
+            imgs.append((lba, count, media, section_platform))
         else:
             break
         off += 32
-        if kind == 0x91 and off > 64:
-            continue
 
-    if uefi_platform:
-        errors += ok("catalog declares Platform ID 0xEF (EFI) - UEFI "
-                     "firmware will pick it up")
+    uefi_imgs = [img for img in imgs if img[3] == 0xEF]
+
+    if any(media == 0 for (_, _, media, _) in uefi_imgs):
+        errors += ok("catalog declares Platform ID 0xEF (EFI) with a "
+                     "no-emulation entry - UEFI firmware will pick it up")
     else:
-        errors += fail("catalog does not declare platform 0xEF (EFI) - "
-                       "UEFI firmware cannot boot this ISO "
+        errors += fail("catalog has no platform 0xEF (EFI) no-emulation "
+                       "entry - UEFI firmware cannot boot this ISO "
                        "(the classic 'No compatible bootloader found')")
 
-    for lba, count, media in imgs:
-        if media != 0:
-            errors += fail(f"boot entry uses emulation {media} "
+    for lba, count, media, p in imgs:
+        if p == 0xEF and media != 0:
+            errors += fail(f"UEFI boot entry uses emulation {media} "
                            "(UEFI requires no emulation)")
+        elif p != 0xEF and media != 0:
+            errors += ok(f"BIOS boot entry: El Torito floppy emulation "
+                         f"{media}, image LBA {lba}, {count} sectors "
+                         "(legacy BIOS/CSM boot)")
         else:
-            errors += ok(f"UEFI boot entry: no emulation, image LBA {lba}, "
-                         f"{count} sectors")
+            errors += ok(f"no-emulation boot entry: image LBA {lba}, "
+                         f"{count} sectors (platform 0x{p:02x})")
     if not imgs:
         errors += fail("no boot entry found in catalog")
-    return errors, imgs
+    # callers validate the UEFI image: it is the one UEFI firmware loads
+    return errors, [(lba, count, media) for (lba, count, media, p)
+                   in uefi_imgs]
 
 
 def check_boot_image(data, imgs):

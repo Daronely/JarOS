@@ -53,10 +53,40 @@ static void banner_row(const char *text, uint32_t color)
     console_write("\n");
 }
 
+/* the JarOS logo: an open jam jar (lid taken off). Amber glass, white
+ * label, red jam drawn with the shade glyph (byte 151 = ▓).
+ * 18 columns wide - fits 64-col terminals (largest font) and up. */
+static void banner_jar(void)
+{
+    console_set_color(JCOL_AMBER, JCOL_BG);
+    console_write("       ____\n");
+    console_write("      /    \\\n");
+    console_write("     (______)\n");        /* the lid, off the jar */
+    console_write("\n\n");                   /* the open gap */
+    console_write(" .-~~~~~~~~~~~~-.\n");
+    console_write("/                \\\n");
+    console_write("|");
+    console_set_color(JCOL_WHITE, JCOL_BG);
+    console_write("   ~ JarOS ~    ");        /* the label */
+    console_set_color(JCOL_AMBER, JCOL_BG);
+    console_write("|\n");
+    console_write("|  ~~~~~~~~~~~~  |\n");   /* jam surface */
+    console_set_color(JCOL_RED, JCOL_BG);
+    console_write("|  \x97\x97\x97\x97\x97\x97\x97\x97\x97\x97\x97\x97  |\n");
+    console_write("|  \x97\x97\x97\x97\x97\x97\x97\x97\x97\x97\x97\x97  |\n");
+    console_set_color(JCOL_AMBER, JCOL_BG);
+    console_write("|________________|\n");
+    console_write(" \\______________/\n");
+    console_set_color(JCOL_WHITE, JCOL_BG);
+}
+
 static void banner(void)
 {
     console_clear();
-    console_write("\n\n\n");
+    console_write("\n");
+
+    banner_jar();
+    console_write("\n");
 
     console_set_color(JCOL_AMBER, JCOL_BG);
     banner_hline('\x82', '\x80', '\x83');    /* ┌ ─ ┐ */

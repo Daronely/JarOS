@@ -1,22 +1,31 @@
 <div align="center">
 
 ```
-     _             ___  ____
-    | | __ _ _ __ / _ \/ ___|
- _  | |/ _` | '__| | | \___ \
-| |_| | (_| | |  | |_| |___) |
- \___/ \__,_|_|   \___/|____/
+       ____
+      /    \
+     (______)
+
+
+ .-~~~~~~~~~~~~-.
+/                \
+|   ~ JarOS ~    |
+|  ~o~o~o~o~o~   |
+|  ~~~~~~~~~~~~  |
+|________________|
+ \______________/
 ```
 
-**JarOS** — an independent x86-64 operating system, written from scratch.
+**JarOS** — a tiny operating system in an open jar.
 
-Custom UEFI bootloader · bare-metal kernel · live interactive shell
+Custom UEFI bootloader · bare-metal x86-64 kernel · live interactive shell —
+**no third-party bootloader, kernel or libc anywhere in the boot path.**
 
 [![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
 [![Version](https://img.shields.io/badge/version-0.4.0%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
 [![Arch](https://img.shields.io/badge/arch-x86--64-4E9EC5)](https://en.wikipedia.org/wiki/X86-64)
-[![Boot](https://img.shields.io/badge/boot-UEFI_EL_Torito-76B900)](docs/BUILD.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24743692.svg)](https://doi.org/10.5281/zenodo.24743692)
+[![ORCID](https://img.shields.io/badge/ORCID-0009--0009--0533--6666-A6CE39)](https://orcid.org/0009-0009-0533-6666)
 
 [فارسی](README.fa.md) | English
 
@@ -26,18 +35,12 @@ Custom UEFI bootloader · bare-metal kernel · live interactive shell
 
 ## What is JarOS?
 
-JarOS boots from a CD/DVD ISO (or USB stick) on UEFI firmware, detects the real
-hardware it is running on, validates itself against its own requirements, and
-drops you into a live, interactive shell — with **no third-party bootloader,
-kernel, or libc anywhere in the boot path**. No GRUB, no Limine, no systemd-boot,
-no Linux. Everything from the El Torito boot image to the last shell command is
-in this repository.
-
-> **Why JarOS exists** — Linux and Windows give you decades of accumulated
-> weight: millions of lines you can never fully read, layers you can never
-> fully control. JarOS is the opposite bet: a small, simple, professional
-> OS small enough to understand end-to-end, where *you* control every
-> line — boot it, read it, change it, own it.
+JarOS is an **independent x86-64 operating system, written from scratch** in
+C + NASM. It boots on UEFI firmware, detects the real hardware it is
+running on, validates itself against its own requirements, and drops you into
+a live interactive shell. No GRUB, no Limine, no systemd-boot, no Linux —
+everything from the El Torito boot image to the last shell command lives in
+this repository. Read it, change it, own it — every line.
 
 ```
 UEFI firmware
@@ -46,113 +49,83 @@ UEFI firmware
 JarOS Bootloader  (PE32+ EFI application, this repo)
     |  hardware detection - memory map - CPUID - graphics - validation
     v
-ExitBootServices
-    |
-    v
 JarOS Kernel      (bare-metal ELF64, this repo)
     |  GDT/IDT - exceptions - PIT - PS/2 - framebuffer console
     v
 JarOS Live Shell  (interactive, this repo)
 ```
 
-| Boot screen | Requirements check | Live shell |
-|:---:|:---:|:---:|
-| ![Boot steps](test/screenshots/01-boot-steps.png) | ![System requirements](test/screenshots/02-system-requirements.png) | ![Live CLI](test/screenshots/07-cli-echo.png) |
+> **Why JarOS exists** — Linux and Windows give you decades of accumulated
+> weight: millions of lines you can never fully read, layers you can never
+> fully control. JarOS is the opposite bet: a small, simple, professional OS
+> small enough to understand end-to-end, where *you* control every line.
 
-More screenshots in [`test/screenshots/`](test/screenshots/).
+## Try it in 3 steps
 
-## Features
+1. **Get the ISO** — from [Releases](https://github.com/Daronely/JarOS/releases)
+   (v0.3.0) or the `JarOS-0.4.0-x86_64-ISO` artifact of the latest
+   [Actions run](https://github.com/Daronely/JarOS/actions).
+2. **Create a VM** — VMware Workstation Pro: guest type
+   *Linux / Other Linux 5.x kernel 64-bit*, firmware **UEFI** (no Secure
+   Boot), attach the ISO to the CD drive, and **add a hard disk on an IDE
+   controller** — VM Settings → Add → Hard Disk → Bus: **IDE**
+   (1–2 GB is plenty). This is the disk `install` writes to.
+3. **Power on** → amber boot UI with real `[ OK ]` steps → `jaros@live:~$`.
+   Type `help`. Type `install`, confirm with `yes` — JarOS writes its
+   bootloader and kernel onto the hard disk. Disconnect the CD drive and
+   power on again: the machine boots JarOS by itself.
 
-**Bootloader** (`boot/`)
-- Standalone PE32+ `EFI application` (subsystem 10) — built with clang+LLD against a
-  [hand-written UEFI header](boot/efi.h), no EDK2, no gnu-efi
-- Three-stage amber-on-black boot UI: boot steps with a **real progress bar**,
-  system-requirements table, and a system report — every `[ OK ]` reflects a
-  completed firmware call
-- Hardware detection: EFI revision/vendor, Secure Boot state, CPU vendor/brand/
-  family/model/features/logical processors, memory map totals, GOP modes,
-  Block I/O devices, boot-device identification, ACPI RSDP
-- Loads `EFI/BOOT/KERNEL.ELF` from the boot filesystem and **validates the full
-  ELF64 header set** (magic, class, endianness, `ET_EXEC`, `EM_X86_64`, program
-  headers, load bounds) before loading anything
-- Loads each `PT_LOAD` segment at its physical address with page-accurate
-  allocations, zeroes `.bss`, allocates the kernel stack
-- Takes a fresh memory map and calls `ExitBootServices` with map-key retry
-- Hands control to the kernel via a documented boot protocol ([docs](docs/BOOT_PROTOCOL.md))
+No VMware? Run it in QEMU — the same setup the automated test uses:
 
-**Kernel** (`kernel/`)
-- Freestanding ELF64 linked at 2 MiB, no UEFI services after hand-off
-- Own flat GDT + IDT, exception handlers with a full register-dump panic screen
-- Remapped 8259 PIC, 100 Hz PIT (`uptime` is real), RTC driver with BCD handling
-- Interrupt-driven PS/2 keyboard (i8042 controller init, set-1 scancodes,
-  shift/caps/ctrl, arrow keys)
-- Framebuffer text console: embedded 8×16 bitmap font (generated by
-  [tools/mkfont.py](tools/mkfont.py)), mask-based pixel composition (RGBx / BGRx
-  transparent), scrolling, blinking cursor
-- ATA/ATAPI disk driver (PIO mode): dual-channel probe, IDENTIFY,
-  LBA28/48 reads and writes — used by the installer
-- Terminal zoom: the console re-renders the 8x16 font at 1x/2x/3x scale
-  (`br` / `sr` commands)
-- Physical memory manager over the UEFI memory map
-- Power: EFI runtime `ResetSystem` for reboot/shutdown + ACPI S5
-  (FADT PM1a control register) and keyboard-controller fallbacks
+```bash
+sudo apt install qemu-system-x86 ovmf            # Debian / Ubuntu
+truncate -s 128M jaros.img                       # blank target disk
+cp /usr/share/OVMF/OVMF_VARS_4M.fd VARS.fd       # OVMF writes to VARS
+qemu-system-x86_64 -machine pc -m 512 -vga std \
+    -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+    -drive if=pflash,format=raw,file=VARS.fd \
+    -drive file=jaros.img,format=raw,if=ide,index=0,media=disk \
+    -cdrom JarOS-0.4.0-x86_64.iso
+```
 
-**Live shell** (`shell/`)
-- `jaros@live:~$` prompt, line editing with backspace, command history
-  (arrow up/down), blinking cursor, unknown-command diagnostics
-- **`install`** — writes a real MBR + FAT16 boot volume with the bootloader
-  and kernel onto the first hard disk (after asking for confirmation).
-  After that, the machine boots JarOS from the disk with no ISO attached
-  — verified end-to-end by the automated test
-- 19 real commands: `help`, `clear`, `version`, `about`, `sysinfo`, `cpuinfo`,
-  `meminfo`, `uptime`, `bootinfo`, `echo`, `date`, `history`, `diskinfo`,
-  `install`, `br`, `sr`, `reboot`, `hiss`, `shutdown` — see
-  [docs/SHELL.md](docs/SHELL.md)
-- Commands that need absent hardware say so (`date` refuses to invent a time
-  when the RTC is not sane)
+> **`install` says "no ATA hard disks detected on this machine"?**
+> The installer's ATA driver only sees disks on the legacy IDE bus.
+> In VMware set the hard disk bus to **IDE** (not NVMe/SATA/SCSI); in QEMU
+> attach the disk with `if=ide` (as above). Then run `install` again.
 
-**Build & test** (`tools/`, `Makefile`, `.github/`)
-- `make iso` — reproducible ISO; `make check` — structural validation of the
-  ISO (El Torito catalog, FAT contents, PE/COFF + ELF headers)
-- `make test` — boots the ISO under **QEMU + OVMF**, drives the shell through
-  QMP send-key (real emulated keystrokes), captures screenshots + serial log,
-  tests a real reboot (second boot observed) and ACPI shutdown
-- [GitHub Actions](.github/workflows/build.yml) builds the ISO on every push
-  and publishes it as an artifact — no local Linux required
-
-## Try it in VMware Workstation Pro
-
-1. Download the ISO (from a release, or the `JarOS ISO` artifact of the latest
-   [Actions run](https://github.com/Daronely/JarOS/actions)).
-2. Create a VM: **Linux / Other Linux 5.x kernel 64-bit**, firmware **UEFI**
-   (VM Settings → Options → Advanced → Firmware type: UEFI), keep or add a
-   hard disk (this is what `install` writes to), attach the ISO to the CD
-   drive.
-3. Power on. You will see the JarOS boot experience, then
-   `jaros@live:~$`. Type `help`.
-4. Run `install`, confirm with `yes` — JarOS writes its bootloader and
-   kernel to the hard disk. Disconnect the CD drive and power on again:
-   the machine boots JarOS by itself.
-5. Optional: add a serial port with `Use output file` to capture the same boot
-   log the automated test uses.
-
-Full guide including troubleshooting: [docs/VMWARE.md](docs/VMWARE.md).
+Full VMware guide with troubleshooting: [docs/VMWARE.md](docs/VMWARE.md).
 
 ## Build from source
-
-Dependencies: `clang` + `lld` (bootloader PE32+), `gcc`, `nasm`, `mtools`,
-`dosfstools`, `xorriso`, `python3` + `Pillow` (font), `qemu-system-x86` +
-`ovmf` (tests).
 
 ```bash
 sudo apt install clang lld gcc nasm mtools dosfstools xorriso \
                  python3-pil qemu-system-x86 ovmf
-make iso          # -> JarOS-0.4.0-x86_64.iso
-make check        # structural validation of the ISO
-make test         # full QEMU/OVMF boot + shell + reboot/shutdown test
+git clone https://github.com/Daronely/JarOS && cd JarOS
+make iso     # -> JarOS-0.4.0-x86_64.iso (UEFI + BIOS bootable)
 ```
 
-Details, toolchain variants and design decisions: [docs/BUILD.md](docs/BUILD.md).
+`make check` validates the ISO structure; `make test` boots it under
+QEMU + OVMF and drives the whole shell, capturing screenshots and a serial
+log into `test/`. Toolchain variants and design notes:
+[docs/BUILD.md](docs/BUILD.md).
+
+## What's inside the jar
+
+| Layer | What is real about it |
+|---|---|
+| **Bootloader** (`boot/`) | hand-written UEFI PE32+ application (no EDK2, no gnu-efi), amber three-stage boot UI with a real progress bar, full ELF64 validation — plus a from-scratch BIOS boot path (0.4.0) |
+| **Kernel** (`kernel/`) | freestanding ELF64 at 2 MiB: own GDT/IDT, exception register dumps, PIC/PIT/RTC, interrupt-driven PS/2 keyboard, framebuffer console with 5 font sizes, ATA/ATAPI driver, EFI-runtime + ACPI power |
+| **Live shell** (`shell/`) | `jaros@live:~$` with line editing and history; 19 real commands incl. `install`, which writes a genuine MBR + FAT16 boot volume that real firmware boots by itself |
+
+## Paper
+
+JarOS is accompanied by a published paper —
+*"The Jar Hypothesis: An Exploration of Reality, Existence, and the
+Universe Within a Jar"* by Amirali Ghoddousi, 2026:
+
+- On Zenodo: [10.5281/zenodo.24743692](https://zenodo.org/records/24743692) (CC BY 4.0)
+- Author: [ORCID 0009-0009-0533-6666](https://orcid.org/0009-0009-0533-6666)
+- PDFs in this repo: [English](docs/papers/JarOS_Paper_EN.pdf) · [فارسی](docs/papers/JarOS_Paper_FA.pdf)
 
 ## Documentation
 
@@ -160,22 +133,21 @@ Details, toolchain variants and design decisions: [docs/BUILD.md](docs/BUILD.md)
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | module map, boot flow, design decisions |
 | [docs/BOOT_PROTOCOL.md](docs/BOOT_PROTOCOL.md) | the bootloader ↔ kernel contract |
-| [docs/BUILD.md](docs/BUILD.md) | build system, ISO layout, why the ISO boots |
+| [docs/BUILD.md](docs/BUILD.md) | build system, ISO layout, toolchain variants |
 | [docs/SHELL.md](docs/SHELL.md) | command reference |
 | [docs/VMWARE.md](docs/VMWARE.md) | VMware Workstation Pro guide |
 | [docs/TESTING.md](docs/TESTING.md) | what the automated test verifies |
 
-## Scope of 0.3.0 (by design)
+## Scope of 0.4.0 (by design)
 
-JarOS 0.4.0 is deliberately minimal-but-real: no desktop, no networking, no
-graphical environment — the architecture leaves clean seams for all of them
-(see the roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md)). Everything
-that *is* implemented is real: hardware values are read from the hardware,
-`uptime` counts real timer interrupts, `reboot` restarts the machine, and
-`install` writes a genuine MBR + FAT16 volume that OVMF, VMware and real
-firmware boot by themselves.
+Deliberately minimal but real: no desktop, no networking, no graphical
+environment — the architecture leaves clean seams for all of them (see the
+roadmap in [ARCHITECTURE.md](docs/ARCHITECTURE.md)). Everything that *is*
+implemented is real: hardware values are read from the hardware, `uptime`
+counts real timer interrupts, `reboot` restarts the machine, and `install`
+writes a genuine MBR + FAT16 volume.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). The embedded font is rendered from DejaVu Sans
-Mono (free redistribution, see [tools/mkfont.py](tools/mkfont.py)).
+MIT — see [LICENSE](LICENSE). The embedded font is rendered from DejaVu
+Sans Mono (free redistribution, see [tools/mkfont.py](tools/mkfont.py)).

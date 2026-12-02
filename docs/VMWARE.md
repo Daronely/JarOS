@@ -11,8 +11,12 @@
    - after creating the VM: **VM Settings → Options tab → Advanced →
      Firmware type: UEFI** (do **not** enable Secure Boot — JarOS does not
      sign its binaries, and UEFI would refuse to launch them)
-4. Keep (or add) a hard disk — this is the target of the `install` command:
-   **VM Settings → Hard Disk → Remove**
+4. Keep or add a hard disk — this is the target of the `install` command:
+   **VM Settings → Add → Hard Disk → Virtual Disk → Bus: IDE**
+   The disk **must be on an IDE controller**: the installer's ATA driver
+   probes the legacy IDE bus, so NVMe, SCSI and SATA disks are *not* visible
+   to it (VMware's default for new UEFI VMs is NVMe — change it). A 1–2 GB
+   disk is plenty.
 5. **CD/DVD**: *Use ISO image file* → JarOS-0.4.0-x86_64.iso, and enable
    *Connect at power on*.
 6. Power on.
@@ -55,6 +59,7 @@ JAROS KERNEL 0.3.0 (x86-64, bare metal)
 
 | Symptom | Cause / fix |
 |---|---|
+| `install: no ATA hard disks detected on this machine` | The VM's hard disk is on NVMe/SATA/SCSI. The installer's ATA driver only sees the legacy IDE bus — add the disk with **Bus: IDE** (VM Settings → Add → Hard Disk → Bus: IDE), or move it, then run `install` again. |
 | `EFI VMware Virtual IDE CDROM Drive - No compatible bootloader found` | The ISO is missing the UEFI El Torito entry, `EFI/BOOT/BOOTX64.EFI` inside a FAT image, or the firmware is set to BIOS. JarOS ISOs ship the correct structure (verify with `python3 tools/check_iso.py <iso>`); on the VM side make sure **Firmware type: UEFI**. |
 | Black screen after the VMware logo | Give the VM ≥ 512 MiB memory (the bootloader needs a direct-access 1024x768x32 GOP mode). |
 | "Secure Boot violation" / refused launch | Disable Secure Boot on the VM (see step 3). |
