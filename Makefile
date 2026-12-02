@@ -14,7 +14,7 @@
 #   make clean
 # ---------------------------------------------------------------------------
 
-VERSION := 0.3.0
+VERSION := 0.4.0
 ISO     := JarOS-$(VERSION)-x86_64.iso
 BUILD   := build
 TEST    := test
