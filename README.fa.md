@@ -1,36 +1,14 @@
-<div dir="rtl" align="center">
+<h1 align="center">JarOS</h1>
 
-<div dir="ltr">
+<p align="center" dir="rtl">از روشن شدن ماشین تا خط فرمان، با هسته‌ای نوشته‌شده به زبان C و اسمبلی و دو مسیر بوت UEFI و BIOS.</p>
 
-<img src="docs/assets/logo.png" alt="JarOS — یک سیستم‌عامل کوچک، داخل یک شیشهٔ مربای باز" width="720">
+<p align="center"><a href="README.md">English</a> · <a href="https://github.com/Daronely/JarOS/releases/tag/v0.4.2">دریافت نسخهٔ ۰٫۴٫۲</a> · <a href="docs/papers/JarOS_Paper_FA.pdf">مقالهٔ فارسی</a></p>
 
-</div>
+| بررسی سخت‌افزار هنگام بوت | محیط شل پس از راه‌اندازی |
+| :---: | :---: |
+| ![بررسی سخت‌افزار هنگام بوت](docs/assets/boot.png) | ![محیط شل پس از راه‌اندازی](docs/assets/shell.png) |
 
-**JarOS** — یک سیستم‌عامل کوچک، داخل یک شیشهٔ مربای باز.
-
-بوت‌لودر اختصاصی UEFI و BIOS · کرنل bare-metal برای x86-64 · شل زنده و تعاملی —
-**بدون هیچ بوت‌لودر، کرنل یا libc بیگانه در مسیر بوت.**
-
-[![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-0.4.2%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
-[![Firmware](https://img.shields.io/badge/boot-UEFI%20%2B%20BIOS%20(CSM)-76B900)](docs/BUILD.md)
-[![Tests](https://img.shields.io/badge/QEMU%20tests-44%2F44%20PASS-33C355)](docs/TESTING.md)
-[![BIOS tests](https://img.shields.io/badge/SeaBIOS-32%2F32%20PASS-33C355)](docs/TESTING.md)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24743692.svg)](https://doi.org/10.5281/zenodo.24743692)
-[![ORCID](https://img.shields.io/badge/ORCID-0009--0009--0533--6666-A6CE39)](https://orcid.org/0009-0009-0533-6666)
-
-<div dir="ltr">
-
-[![Download ISO](https://img.shields.io/badge/⬇_Download-JarOS--0.4.2--x86__64.iso-FFB000?style=for-the-badge)](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.2-x86_64.iso)
-[![Paper](https://img.shields.io/badge/Paper-The_Universe_in_a_Jar-9C6ADE?style=for-the-badge)](docs/papers/JarOS_Paper_FA.pdf)
-
-</div>
-
-[English](README.md) | فارسی | [وب‌سایت](https://jx3.ir/)
-
-</div>
-
----
+<p align="right" dir="rtl">برای تجربهٔ اول، فایل ISO را در ماشین مجازی بدون دیسک سخت اجرا کن. با <code>sysinfo</code> مشخصات سخت‌افزار و با <code>bootinfo</code> اطلاعاتی را که بوت‌لودر به هسته تحویل داده ببین.</p>
 
 <div dir="rtl">
 
@@ -288,8 +266,10 @@ MIT — [LICENSE](LICENSE). فونت داخلی از DejaVu Sans Mono رندر �
 
 **JarOS** · یک شیشهٔ باز، یک سیستم‌عامل، یک کیهان کوچک.
 
-[⬇ دانلود ایزو](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.2-x86_64.iso) ·
+[⬇ دانلود ایزو](https://github.com/Daronely/JarOS/releases/download/v0.4.2/JarOS-0.4.2-x86_64.iso) ·
 [📄 خواندن مقاله](https://zenodo.org/records/24743692) ·
 [🌐 وب‌سایت](https://jx3.ir/)
+
+</div>
 
 </div>

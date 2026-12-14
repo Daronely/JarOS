@@ -1,41 +1,37 @@
-<div align="center">
+<h1 align="center">JarOS</h1>
 
-<img src="docs/assets/logo.png" alt="JarOS — a tiny operating system in an open jar" width="720">
+<p align="center">An experimental x86-64 operating system written in C and NASM.<br />Two boot paths, one kernel and an interactive shell with 19 commands.</p>
 
-**JarOS** — a tiny operating system, in an open jar.
+<p align="center"><a href="https://github.com/Daronely/JarOS/releases/tag/v0.4.2">Download 0.4.2</a> &nbsp; · &nbsp; <a href="docs/BOOT_PROTOCOL.md">Boot protocol</a> &nbsp; · &nbsp; <a href="docs/BUILD.md">Build</a> &nbsp; · &nbsp; <a href="docs/papers/JarOS_Paper_EN.pdf">Read the paper</a> &nbsp; · &nbsp; <a href="README.fa.md">فارسی</a></p>
 
-Custom UEFI + BIOS bootloader · bare-metal x86-64 kernel · live interactive shell —
-**no third-party bootloader, kernel or libc anywhere in the boot path.**
+<p align="center"><a href="docs/assets/logo.png"><img src="docs/assets/logo.png" width="420" alt="JarOS wordmark and open jar" /></a></p>
 
-[![Build JarOS ISO](https://github.com/Daronely/JarOS/actions/workflows/build.yml/badge.svg)](https://github.com/Daronely/JarOS/actions/workflows/build.yml)
-[![Version](https://img.shields.io/badge/version-0.4.2%20%22Live%20Ember%22-FFB000)](https://github.com/Daronely/JarOS/releases)
-[![Arch](https://img.shields.io/badge/arch-x86--64-4E9EC5)](https://en.wikipedia.org/wiki/X86-64)
-[![Firmware](https://img.shields.io/badge/boot-UEFI%20%2B%20BIOS%20(CSM)-76B900)](docs/BUILD.md)
-[![Tests](https://img.shields.io/badge/QEMU%20tests-44%2F44%20PASS-33C355)](docs/TESTING.md)
-[![BIOS tests](https://img.shields.io/badge/SeaBIOS-32%2F32%20PASS-33C355)](docs/TESTING.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24743692.svg)](https://doi.org/10.5281/zenodo.24743692)
-[![ORCID](https://img.shields.io/badge/ORCID-0009--0009--0533--6666-A6CE39)](https://orcid.org/0009-0009-0533-6666)
+| Firmware and hardware checks | The live shell |
+| :---: | :---: |
+| ![Firmware and hardware checks](docs/assets/boot.png) | ![The live shell](docs/assets/shell.png) |
 
-[![Download ISO](https://img.shields.io/badge/⬇_Download-JarOS--0.4.2--x86__64.iso-FFB000?style=for-the-badge)](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.2-x86_64.iso)
-[![Paper](https://img.shields.io/badge/Paper-The_Universe_in_a_Jar-9C6ADE?style=for-the-badge)](docs/papers/JarOS_Paper_EN.pdf)
+## Boot straight into the shell
 
-[فارسی](README.fa.md) | English | [Website](https://jx3.ir/)
+Download `JarOS-0.4.2-x86_64.iso` from the [versioned release](https://github.com/Daronely/JarOS/releases/tag/v0.4.2).
+From the directory containing the ISO, start QEMU with a virtual CD drive.
 
-</div>
+```sh
+qemu-system-x86_64 -machine pc -m 512 -vga std -boot d -cdrom JarOS-0.4.2-x86_64.iso
+```
 
----
+At the prompt, run `sysinfo` for a hardware summary, `bootinfo` to see the bootloader handoff, then `help` to explore the [shell commands](docs/SHELL.md). This live session needs no writable disk.
 
-## What is JarOS?
+> [!WARNING]
+> Run JarOS in a disposable virtual machine first. The installer overwrites the target disk. It requires legacy IDE/ATA with 512-byte sectors. Writing an ISO to a USB drive also erases its contents.
 
-**Explore:** [Build](#build-from-source) · [Architecture](docs/ARCHITECTURE.md) ·
-[Testing](docs/TESTING.md) · [Changelog](CHANGELOG.md) · [AI handoff](AI_PROMPT.md)
+## How the boot paths meet
 
-> **Experimental OS — use a disposable VM first.** `install` and writing
-> an ISO to USB can destroy existing data. The installer supports legacy
-> IDE/ATA disks with 512-byte logical sectors; it does not support NVMe/AHCI.
+UEFI enters through a PE32+ application. A BIOS machine begins in 16-bit assembly. Both loaders collect hardware information, validate the kernel and pass the [boot data](docs/BOOT_PROTOCOL.md) to the same ELF64 entry point. The kernel sets up interrupts, a timer and the framebuffer console before it starts the shell.
 
-### What's new in 0.4.2
+[Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md) · [Changelog](CHANGELOG.md) · [Build workflow](.github/workflows/build.yml)
+
+<details>
+<summary><b>Changes in 0.4.2</b></summary>
 
 - Explicit baseline x86-64 compiler target: the BIOS/kernel also work when
   the build distribution defaults to x86-64-v3; a regression checks the ISA.
@@ -48,52 +44,19 @@ Custom UEFI + BIOS bootloader · bare-metal x86-64 kernel · live interactive sh
 - Sanitized host regression tests and automatic header dependency tracking.
 - Build, ISO volume ID, test banners and CI artifact names read one version header.
 
-JarOS is an **independent x86-64 operating system, written from scratch** in
-C + NASM. It boots on UEFI *and* legacy BIOS firmware, detects the real
-hardware it is running on, validates itself against its own requirements, and
-drops you into a live interactive shell. No GRUB, no Limine, no systemd-boot,
-no Linux — everything from the El Torito boot image to the last shell command
-lives in this repository. Read it, change it, own it — every line.
+</details>
 
-```
-UEFI / BIOS firmware
-    |
-    v
-JarOS Bootloader  (PE32+ EFI app + 16-bit BIOS stages, this repo)
-    |  hardware detection - memory map - CPUID - graphics - validation
-    v
-JarOS Kernel      (bare-metal ELF64 at 2 MiB, this repo)
-    |  GDT/IDT - exceptions - PIT - PS/2 - framebuffer console
-    v
-JarOS Live Shell  (interactive, this repo)
-```
+<details>
+<summary><b>Optional installation on a disposable VM disk</b></summary>
 
-> **Why JarOS exists** — Linux and Windows give you decades of accumulated
-> weight: millions of lines you can never fully read, layers you can never
-> fully control. JarOS is the opposite bet: a small, simple, professional OS
-> small enough to understand end-to-end, where *you* control every line.
+[View the installer screen](docs/assets/install.png). Only proceed with a blank virtual disk you intend to overwrite.
 
-## Screenshots
-
-| Boot — real hardware detection | Live shell — `jaros@live:~$` |
-|:---:|:---:|
-| <img src="docs/assets/boot.png" width="420" alt="JarOS boot: amber progress UI with real [ OK ] hardware checks"> | <img src="docs/assets/shell.png" width="420" alt="JarOS live shell with the open-jar logo banner"> |
-
-| `install` — a real installer | The open-jar logo |
-|:---:|:---:|
-| <img src="docs/assets/install.png" width="420" alt="The install command writing MBR + FAT16 to the hard disk"> | <img src="docs/assets/logo.png" width="420" alt="JarOS logo: one open jam jar with the JarOS wordmark beside it"> |
-
-## Try it in 3 steps
-
-1. **Get the ISO** — grab `JarOS-0.4.2-x86_64.iso` from the
-   [latest release](https://github.com/Daronely/JarOS/releases) — a fresh ISO
-   is attached to **every** push to `main`, so it is always up to date.
-2. **Create a VM** — VMware Workstation Pro: guest type
+1. **Create a VM** — VMware Workstation Pro: guest type
    *Linux / Other Linux 5.x kernel 64-bit*, firmware **UEFI** (no Secure
    Boot), attach the ISO to the CD drive, and **add a hard disk on an IDE
    controller** — VM Settings → Add → Hard Disk → Bus: **IDE**
    (1–2 GB is plenty). This is the disk `install` writes to.
-3. **Power on** → amber boot UI with real `[ OK ]` steps → `jaros@live:~$`.
+2. **Power on** → amber boot UI with real `[ OK ]` steps → `jaros@live:~$`.
    Type `help`. Type `install`, confirm with `yes` — JarOS writes its
    bootloader and kernel onto the hard disk. Disconnect the CD drive and
    power on again: the machine boots JarOS **by itself, from its own disk**.
@@ -135,6 +98,8 @@ sudo dd if=JarOS-0.4.2-x86_64.iso of=/dev/sdX bs=4M status=progress && sync
 > the [troubleshooting table](docs/VMWARE.md#troubleshooting).
 
 Full VMware guide: [docs/VMWARE.md](docs/VMWARE.md).
+
+</details>
 
 ## Build from source
 
@@ -261,7 +226,7 @@ Sans Mono (free redistribution, see [tools/mkfont.py](tools/mkfont.py)).
 
 **JarOS** · an open jar, an operating system, a small universe.
 
-[⬇ Download the ISO](https://github.com/Daronely/JarOS/releases/download/latest/JarOS-0.4.2-x86_64.iso) ·
+[⬇ Download the ISO](https://github.com/Daronely/JarOS/releases/download/v0.4.2/JarOS-0.4.2-x86_64.iso) ·
 [📄 Read the paper](https://zenodo.org/records/24743692) ·
 [🌐 Website](https://jx3.ir/)
 
